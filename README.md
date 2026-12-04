@@ -42,6 +42,10 @@ flowchart LR
 - **Answer back.** The `review` graph answers each critique using only the paid excerpt, marks it addressed, partly or not, and names a follow-up topic when it needs more data.
 - **Check in code.** A figure check drops any number that is not in the paid excerpt. A table counts what changed.
 
+### How the pieces fit
+
+![How Centiv works](docs/centiv-flow.png)
+
 ### Graph Sharding
 
 Two OpenServ graphs, created in the [SERV Reasoning console](https://console.openserv.ai/graphs) from the prompts in [`docs/graphs/`](docs/graphs/):
@@ -51,7 +55,7 @@ Two OpenServ graphs, created in the [SERV Reasoning console](https://console.ope
 | `plan` | Topic agent, then a buy / skip / decline decision |
 | `review` (v2) | One parallel run per critique (agent, decision, quote-check script), then a quote-first revised brief with a script that drops unquoted points and sets confidence |
 
-A graph is called with `POST /v1/responses`: its `gr_` id goes in `model` and the task is sent as a JSON string in `instructions`, as in the [OpenServ Graphs guide](https://console.openserv.ai/graphs/docs). Each graph run takes about a minute, so a step that runs out of time (the site has a 60 second limit per request) to a direct SERV call, and the trace in the UI says which path ran. Code: [`src/lib/server/graphs.ts`](src/lib/server/graphs.ts). Payments are not a graph.
+A graph is called with `POST /v1/responses`: its `gr_` id goes in `model` and the task is sent as a JSON string in `instructions`, as in the [OpenServ Graphs guide](https://console.openserv.ai/graphs/docs). Each graph run takes about a minute, so a step that runs out of time (the site has a 60 second limit per request) falls back to a direct SERV call, and the trace in the UI says which path ran. Code: [`src/lib/server/graphs.ts`](src/lib/server/graphs.ts). Payments are not a graph.
 
 ## Honest labels
 
