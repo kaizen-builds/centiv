@@ -94,6 +94,15 @@ type Body = {
 };
 
 export async function POST(req: Request) {
+  try {
+    return await handle(req);
+  } catch (e) {
+    console.error("review route failed", e);
+    return NextResponse.json({ error: `The server hit an error (${e instanceof Error ? e.message.slice(0, 120) : "unknown"}). Run the loop again.` }, { status: 500 });
+  }
+}
+
+async function handle(req: Request) {
   const raw = await req.text();
   if (raw.length > 30_000) return NextResponse.json({ error: "Request too large." }, { status: 413 });
   let body: Body;

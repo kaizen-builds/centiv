@@ -101,7 +101,7 @@ export default function ReviewLoop() {
       body: JSON.stringify({ phase, call, consent, ...extra }),
     });
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data.error ?? "Something went wrong.");
+    if (!res.ok) throw new Error(data.error ?? `The server stopped with status ${res.status} during "${phase}". Run the loop again.`);
     return data;
   }
 
