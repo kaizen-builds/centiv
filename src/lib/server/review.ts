@@ -298,7 +298,7 @@ export async function improve(input: { question: string; topic: string; source: 
     return { via: "none", responses: [], revised: null, droppedPoints: 0, note: "SERV Reasoning is not configured or did not answer, so nothing was revised." };
   }
   // Stage 3: synthesise the revised brief from the verified answers only.
-  type Synth = { headline?: string; points?: { text?: string; quote?: string }[]; confidence?: string; limits?: string[] };
+  type Synth = { headline?: string; points?: { text?: string; quote?: string }[]; confidence?: string; limits?: string[] | string };
   const synth = await ask<Synth>({
     graph: "review",
     task: "synthesize",
@@ -348,7 +348,7 @@ export async function improve(input: { question: string; topic: string; source: 
       points: kept,
       quotes,
       confidence,
-      limits: (parsed.limits ?? []).slice(0, 4).map((l) => String(l).slice(0, 240)),
+      limits: (Array.isArray(parsed.limits) ? parsed.limits : parsed.limits ? [parsed.limits] : []).slice(0, 4).map((l) => String(l).slice(0, 240)),
     },
     droppedPoints: dropped,
     note: dropped
