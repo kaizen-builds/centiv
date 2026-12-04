@@ -94,7 +94,7 @@ export default function ReviewLoop() {
     reset();
   }
 
-  async function post(phase: "review" | "improve" | "rereview" | "poll", extra: object) {
+  async function post(phase: "review" | "answer" | "improve" | "rereview" | "poll", extra: object) {
     const res = await fetch("/api/review", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -130,7 +130,8 @@ export default function ReviewLoop() {
       setReview(r);
 
       setStep("improve");
-      const i = await post("improve", { review: r });
+      const s1 = await post("answer", { review: r });
+      const i = await post("improve", { review: r, stage1: s1.stage1 });
       setImp(i.improvement as Improvement);
       setChanged(i.changed as Changed);
       const improvement = i.improvement as Improvement;

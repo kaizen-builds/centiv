@@ -64,6 +64,8 @@ export type ChatInput = {
   maxTokens?: number;
   temperature?: number;
   timeoutMs?: number;
+  /** Absolute time (ms) by which the whole call, graph then fallback, must be over. */
+  deadlineAt?: number;
   /** Skip the graph and call the direct model. */
   direct?: boolean;
 };
@@ -138,11 +140,14 @@ export async function chat(input: ChatInput): Promise<ChatOutput> {
   if (!key) return null;
   const gid = input.direct ? null : graphId(input.graph);
   try {
+    const left = () => (input.deadlineAt ? input.deadlineAt - Date.now() : Infinity);
     if (gid) {
-      const out = await callGraph(gid, input, key);
+      // Leave room for the direct model if the graph is slow.
+      const cap = input.deadlineAt ? Math.max(3_000, left() - 9_000) : input.timeoutMs ?? 45_000;
+      const out = await callGraph(gid, { ...input, timeoutMs: Math.min(input.timeoutMs ?? 45_000, cap) }, key).catch(() => null);
       if (out) return { content: out, via: "graph" };
     }
-    const out = await callDirect(input, key);
+    const out = await callDirect({ ...input, timeoutMs: input.deadlineAt ? Math.max(4_000, left() - 1_500) : input.timeoutMs }, key);
     return out ? { content: out, via: "direct" } : null;
   } catch (e) {
     console.error("SERV chat failed", e);

@@ -224,41 +224,42 @@ async function ask<T>(input: Parameters<typeof chat>[0], ok: (v: T | null) => bo
   return { value: parseJson<T>(second.content), via: second.via };
 }
 
-function within<T>(p: Promise<T>, ms: number, fallback: T): Promise<T> {
-  return Promise.race([p, new Promise<T>((res) => setTimeout(() => res(fallback), ms))]);
-}
+export type Stage1 = { via: Via | "none"; responses: Response[]; trace: { step: string; detail: string }[] };
 
-export async function improve(input: { question: string; topic: string; source: string; critiques: Critique[] }): Promise<Improvement> {
+/** Stage 1 and 2 (one request): one graph run per critique in parallel, then a code quote check. */
+export async function answerCritiques(input: { question: string; topic: string; source: string; critiques: Critique[] }): Promise<Stage1> {
   const critiques = input.critiques.slice(0, 6).map((c) => ({ id: c.id, text: c.text.slice(0, 400) }));
   const trace: { step: string; detail: string }[] = [];
+  const deadlineAt = Date.now() + 52_000;
   let via: Via | "none" = "none";
+  let viaGraph = 0;
+  let viaDirect = 0;
 
-  // Stage 1: one graph run per critique, all at once.
-  const answers = await within(
-    Promise.all(
-      critiques.map(async (c) => {
-        const out = await ask<Response>({
-          graph: "review",
-          task: "critique",
-          system: SYSTEM_CRITIQUE,
-          user: JSON.stringify({ question: input.question, topic: input.topic, SOURCE: input.source, critique: c }),
-          maxTokens: 300,
-          temperature: 0.1,
-          timeoutMs: 20_000,
-        }, (v) => !!v && STATUS.has(String(v.status)));
-        if (out) via = out.via;
-        return { c, parsed: out?.value ?? null };
-      }),
-    ),
-    24_000,
-    critiques.map((c) => ({ c, parsed: null as Response | null })),
+  const answers = await Promise.all(
+    critiques.map(async (c) => {
+      const out = await ask<Response>({
+        graph: "review",
+        task: "critique",
+        system: SYSTEM_CRITIQUE,
+        user: JSON.stringify({ question: input.question, topic: input.topic, SOURCE: input.source, critique: c }),
+        maxTokens: 300,
+        temperature: 0.1,
+        timeoutMs: 45_000,
+        deadlineAt,
+      }, (v) => !!v && STATUS.has(String(v.status)));
+      if (out) {
+        out.via === "graph" ? viaGraph++ : viaDirect++;
+        via = viaGraph ? "graph" : "direct";
+      }
+      return { c, parsed: out?.value ?? null };
+    }),
   );
-  if (via === "none") {
-    return { via: "none", responses: [], revised: null, droppedPoints: 0, note: "SERV Reasoning is not configured or did not answer, so nothing was revised." };
-  }
-  trace.push({ step: "Fan-out", detail: `${critiques.length} critique${critiques.length === 1 ? "" : "s"} sent to the graph as parallel runs` });
+  if (via === "none") return { via, responses: [], trace };
+  trace.push({
+    step: "Fan-out",
+    detail: `${critiques.length} critique${critiques.length === 1 ? "" : "s"} sent as parallel runs: ${viaGraph} answered by the OpenServ graph, ${viaDirect} by the direct model after the graph ran out of time`,
+  });
 
-  // Stage 2: code checks every quote against the paid excerpt.
   let verified = 0;
   const responses: Response[] = answers.map(({ c, parsed }) => {
     if (!parsed || !STATUS.has(parsed.status)) return { critiqueId: c.id, status: "not" as const, response: "Not answered in the revision." };
@@ -274,7 +275,28 @@ export async function improve(input: { question: string; topic: string; source: 
     };
   });
   trace.push({ step: "Quote check (code)", detail: `${verified} of ${responses.length} answers backed by a real quote from the paid excerpt` });
+  return { via, responses, trace };
+}
 
+/** Stage 3 (second request): synthesise the revised brief from the verified answers only. */
+export async function improve(input: { question: string; topic: string; source: string; stage1: Stage1 }): Promise<Improvement> {
+  const via: Via | "none" = input.stage1.via === "graph" ? "graph" : input.stage1.via === "direct" ? "direct" : "none";
+  const trace = (input.stage1.trace ?? []).slice(0, 6).map((t) => ({ step: String(t.step).slice(0, 60), detail: String(t.detail).slice(0, 300) }));
+  // The client carried these over; re-check every quote against the paid excerpt.
+  const responses: Response[] = (input.stage1.responses ?? []).slice(0, 6).map((r) => {
+    const status = STATUS.has(String(r.status)) ? r.status : "not";
+    const ev = r.evidence && quoteInSource(String(r.evidence), input.source) ? String(r.evidence).slice(0, 220) : undefined;
+    return {
+      critiqueId: String(r.critiqueId).slice(0, 8),
+      status: status !== "not" && !ev ? ("not" as const) : status,
+      response: String(r.response ?? "").slice(0, 320),
+      evidence: ev,
+      followUpTopic: r.followUpTopic && /^[a-z0-9 -]{2,31}$/i.test(String(r.followUpTopic).trim()) ? String(r.followUpTopic).trim().toLowerCase() : undefined,
+    };
+  });
+  if (via === "none") {
+    return { via: "none", responses: [], revised: null, droppedPoints: 0, note: "SERV Reasoning is not configured or did not answer, so nothing was revised." };
+  }
   // Stage 3: synthesise the revised brief from the verified answers only.
   type Synth = { headline?: string; points?: { text?: string; quote?: string }[]; confidence?: string; limits?: string[] };
   const synth = await ask<Synth>({
@@ -289,7 +311,8 @@ export async function improve(input: { question: string; topic: string; source: 
     }),
     maxTokens: 700,
     temperature: 0.2,
-    timeoutMs: 22_000,
+    timeoutMs: 45_000,
+    deadlineAt: Date.now() + 52_000,
   }, (v) => !!v && Array.isArray(v.points) && typeof v.points[0] === "object");
   const parsed = synth?.value ?? null;
   if (!parsed || !Array.isArray(parsed.points)) {
@@ -308,7 +331,7 @@ export async function improve(input: { question: string; topic: string; source: 
       quotes.push(quote.slice(0, 220));
     }
   }
-  trace.push({ step: "Synthesis", detail: `${kept.length} point${kept.length === 1 ? "" : "s"} kept, each with a quote${dropped ? `; ${dropped} dropped by the code check` : ""}` });
+  trace.push({ step: "Synthesis", detail: `via ${synth?.via === "graph" ? "the OpenServ graph" : "the direct model"}: ${kept.length} point${kept.length === 1 ? "" : "s"} kept, each with a quote${dropped ? `; ${dropped} dropped by the code check` : ""}` });
 
   const headline = String(parsed.headline ?? "").slice(0, 240);
   const headlineOk = unsupportedFigures(headline, input.source).length === 0;

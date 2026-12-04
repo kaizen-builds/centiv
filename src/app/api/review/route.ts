@@ -6,6 +6,8 @@ import {
   QUESTION,
   targets,
   improve,
+  answerCritiques,
+  type Stage1,
   revisedAsText,
   reviewWithReppo,
   targetCall,
@@ -82,7 +84,8 @@ export function GET() {
 }
 
 type Body = {
-  phase?: "review" | "improve" | "rereview" | "poll";
+  phase?: "review" | "answer" | "improve" | "rereview" | "poll";
+  stage1?: Stage1;
   evalId?: string;
   call?: number;
   consent?: boolean;
@@ -102,10 +105,10 @@ export async function POST(req: Request) {
 
   const call = targetCall(Number(body.call));
   if (!call) return NextResponse.json({ error: "Unknown call. Use 1 or 2." }, { status: 400 });
-  if (body.phase !== "review" && body.phase !== "improve" && body.phase !== "rereview" && body.phase !== "poll") {
+  if (body.phase !== "review" && body.phase !== "answer" && body.phase !== "improve" && body.phase !== "rereview" && body.phase !== "poll") {
     return NextResponse.json({ error: "Unknown phase." }, { status: 400 });
   }
-  if (body.phase !== "improve" && body.phase !== "poll" && body.consent !== true) {
+  if (body.phase !== "improve" && body.phase !== "answer" && body.phase !== "poll" && body.consent !== true) {
     return NextResponse.json(
       { error: "Consent needed: Reppo evaluations are public and panel-scored. Do not send private data." },
       { status: 400 },
@@ -138,7 +141,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ review });
   }
 
-  if (body.phase === "improve") {
+  if (body.phase === "answer") {
     const before = body.review;
     if (!before || !Array.isArray(before.critiques)) return NextResponse.json({ error: "Send the review first." }, { status: 400 });
     const critiques: Critique[] = before.critiques.slice(0, 8).map((c, i) => ({
@@ -148,7 +151,14 @@ export async function POST(req: Request) {
       score: c.score,
       text: String(c.text || "").slice(0, 400),
     }));
-    const improvement = await improve({ question, topic: call.topic, source, critiques });
+    const stage1 = await answerCritiques({ question, topic: call.topic, source, critiques });
+    return NextResponse.json({ stage1 });
+  }
+
+  if (body.phase === "improve") {
+    const before = body.review;
+    if (!before || !body.stage1 || !Array.isArray(body.stage1.responses)) return NextResponse.json({ error: "Send the critique answers first." }, { status: 400 });
+    const improvement = await improve({ question, topic: call.topic, source, stage1: body.stage1 });
     return NextResponse.json({ improvement, changed: whatChanged(before, improvement) });
   }
 
