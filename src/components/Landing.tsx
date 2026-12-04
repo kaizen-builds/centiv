@@ -19,8 +19,8 @@ const NE = () => (
   </svg>
 );
 
-const primary = "pill pill-cent h-12 px-7 text-[15px]";
-const outline = "pill pill-outline h-12 px-7 text-[15px]";
+const primary = "pill pill-ink h-12 px-7 text-[15px]";
+const outline = "pill pill-line h-12 px-7 text-[15px]";
 const shell = "mx-auto max-w-[1280px] px-4 sm:px-6 md:px-8";
 const chapter = "px-4 py-24 sm:px-6 md:px-8 md:py-36";
 
@@ -30,7 +30,9 @@ function SectionHead({
   title,
   children,
   split = false,
+  dark = false,
 }: {
+  dark?: boolean;
   label: string;
   id: string;
   title: ReactNode;
@@ -41,22 +43,22 @@ function SectionHead({
     return (
       <Reveal className="grid items-start gap-6 md:grid-cols-[minmax(0,1.25fr)_minmax(0,0.75fr)] md:gap-16 lg:gap-24">
         <div>
-          <p className="eyebrow text-cent">{label}</p>
-          <h2 id={id} className="mt-5 text-[40px] font-normal leading-[1.02] tracking-[-0.045em] text-bone md:text-[56px] lg:text-[60px]">
+          <p className={`eyebrow ${dark ? "text-sun" : "text-cent"}`}>{label}</p>
+          <h2 id={id} className={`mt-5 text-[40px] leading-[0.98] md:text-[60px] lg:text-[68px] ${dark ? "text-paper" : "text-bone"}`}>
             {title}
           </h2>
         </div>
-        {children && <div className="max-w-[460px] text-[16px] leading-[1.65] text-mute md:pt-10">{children}</div>}
+        {children && <div className={`max-w-[460px] text-[16px] leading-[1.65] md:pt-10 ${dark ? "text-[#EBDCC8]" : "text-mute"}`}>{children}</div>}
       </Reveal>
     );
   }
   return (
     <Reveal className="max-w-[780px]">
-      <p className="eyebrow text-cent">{label}</p>
-      <h2 id={id} className="mt-5 text-[40px] font-normal leading-[1.02] tracking-[-0.045em] text-bone md:text-[56px] lg:text-[60px]">
+      <p className={`eyebrow ${dark ? "text-sun" : "text-cent"}`}>{label}</p>
+      <h2 id={id} className={`mt-5 text-[40px] leading-[0.98] md:text-[60px] lg:text-[68px] ${dark ? "text-paper" : "text-bone"}`}>
         {title}
       </h2>
-      {children && <div className="mt-6 max-w-[540px] text-[16px] leading-[1.65] text-mute">{children}</div>}
+      {children && <div className={`mt-6 max-w-[540px] text-[16px] leading-[1.65] ${dark ? "text-[#EBDCC8]" : "text-mute"}`}>{children}</div>}
     </Reveal>
   );
 }
@@ -156,40 +158,93 @@ const nav: [string, string][] = [
   ["#faq", "FAQ"],
 ];
 
-/** The real Reppo scores from the 12 Nov run: the evidence the v2 loop starts from. */
-function HeroEvidence() {
+/** A receipt of the real 12 Nov run: what was paid, how Reppo scored it, what was refused. */
+function Receipt() {
   const refused = declinedCall?.error_code ?? "session_total_exceeded";
+  const caps = VERIFIED_RUN.passport.caps;
+  const spent = VERIFIED_RUN.passport.usage_after.spent_total_usdc;
   return (
-    <figure className="term" aria-label="Recorded Reppo reviews of the two paid calls, and the refused third call">
-      <figcaption className="term-bar">
-        <span className="truncate">Recorded run · 12 Nov 2026, 19:38 WAT</span>
-        <span className="shrink-0">Replay</span>
-      </figcaption>
-      <div className="term-body">
-        <p className="term-q">“{VERIFIED_RUN.question}”</p>
-        <ol className="mt-4 space-y-4">
-          {paidCalls.map((c) => (
-            <li key={c.tx_hash}>
-              <p className="term-pay">
-                Call {c.n} · “{c.topic}” · paid {Number(c.price_usdc).toFixed(3)} USDC
-              </p>
-              {c.reppo && (
-                <p className="term-reppo mt-1">
-                  Reppo {c.reppo.score100}/100 · {c.reppo.decision} · {c.reppo.route} · {c.reppo.confidence} confidence
+    <div className="receipt-wrap mx-auto max-w-[400px]">
+      <figure className="receipt print" aria-label="Receipt of the recorded run: two paid calls scored by Reppo, and a refused third call">
+        <figcaption>
+          <p className="text-[15px] font-bold">Centiv research run</p>
+          <p className="text-[12px] opacity-70">12 Nov 2026, 19:38 WAT, Base</p>
+        </figcaption>
+        <p className="mt-3 text-[13px] leading-[1.45]">“{VERIFIED_RUN.question}”</p>
+        <hr className="receipt-rule" />
+        {paidCalls.map((c, i) => (
+          <div key={c.tx_hash} className={i > 0 ? "mt-5" : ""}>
+            <div className="receipt-row">
+              <span>
+                Call {c.n}, {c.topic}
+              </span>
+              <span>{Number(c.price_usdc).toFixed(3)} USDC</span>
+            </div>
+            {c.reppo && (
+              <div className="mt-2 flex items-end justify-between gap-3">
+                <p className="receipt-score" style={{ color: c.reppo.score100 < 70 ? "var(--color-tomato)" : "var(--color-espresso)" }}>
+                  {c.reppo.score100}
+                  <span className="text-[16px] tracking-normal opacity-60">/100</span>
                 </p>
-              )}
-              {c.reppo?.note && <p className="term-note mt-1" style={{ paddingLeft: 0 }}>{c.reppo.note.replace(/ Reppo scored the excerpt after payment and did not undo it\.$/, "")}</p>}
-            </li>
-          ))}
-          {declinedCall && (
-            <li className="term-refuse">
-              Call {declinedCall.n} · Kite Passport refused · {refused} · no money moved
-            </li>
-          )}
-        </ol>
-        <p className="term-foot">v2 starts here: answer these critiques from the data already bought.</p>
+                <span className="receipt-stamp stamp-in" style={{ animationDelay: `${700 + i * 450}ms` }}>
+                  {c.reppo.route === "block" ? "Blocked" : "Review"}
+                </span>
+              </div>
+            )}
+            {c.reppo && (
+              <p className="mt-1 text-[12px] opacity-75">
+                Reppo: {c.reppo.decision}, {c.reppo.confidence} confidence
+              </p>
+            )}
+          </div>
+        ))}
+        <hr className="receipt-rule" />
+        {declinedCall && (
+          <div className="receipt-row">
+            <span>Call {declinedCall.n}, refused</span>
+            <span>0.000 USDC</span>
+          </div>
+        )}
+        {declinedCall && <p className="mt-1 text-[12px] opacity-75">Kite Passport: {refused}</p>}
+        <hr className="receipt-rule" />
+        <div className="receipt-row text-[14px] font-bold">
+          <span>Spent</span>
+          <span>
+            {spent} of {caps.max_total_amount} USDC
+          </span>
+        </div>
+      </figure>
+    </div>
+  );
+}
+
+function Marquee() {
+  const items = [
+    ...paidCalls.flatMap((c) => [
+      `Call ${c.n} paid ${Number(c.price_usdc).toFixed(3)} USDC`,
+      c.reppo ? `Reppo scored it ${c.reppo.score100} out of 100` : "",
+    ]),
+    declinedCall ? `Call ${declinedCall.n} refused: ${declinedCall.error_code}` : "",
+    "No money moved on the refusal",
+    "Settled in USDC on Base",
+  ].filter(Boolean);
+  const row = (hidden: boolean) => (
+    <ul className="flex shrink-0 items-center" aria-hidden={hidden || undefined}>
+      {items.map((t) => (
+        <li key={t} className="flex items-center whitespace-nowrap px-6 text-[15px] font-semibold text-espresso">
+          {t}
+          <span className="ml-12 inline-block h-2 w-2 rotate-45 bg-espresso" aria-hidden="true" />
+        </li>
+      ))}
+    </ul>
+  );
+  return (
+    <div className="marquee overflow-hidden border-y-2 border-espresso bg-tomato py-3" role="region" aria-label="Facts from the recorded run">
+      <div className="marquee-track">
+        {row(false)}
+        {row(true)}
       </div>
-    </figure>
+    </div>
   );
 }
 
@@ -201,7 +256,7 @@ export default function Landing() {
   const cap = recordedCapState();
 
   return (
-    <div className="min-h-screen bg-ink">
+    <div className="landing min-h-screen bg-ink">
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-white focus:px-4 focus:py-2">
         Skip to content
       </a>
@@ -230,21 +285,21 @@ export default function Landing() {
 
       <main id="main" className="pt-[64px]">
         {/* 1. Hero: the claim, and the real evidence it starts from */}
-        <section id="hero" className="relative" aria-labelledby="landing-title">
-          <div className={`grid items-center gap-10 pb-14 pt-10 sm:gap-12 md:pb-20 md:pt-14 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:gap-14 lg:pt-16 ${shell}`}>
-            <div className="max-w-[640px]">
-              <p className="eyebrow rise text-cent" style={{ animationDelay: "40ms" }}>
-                Centiv v2 · SERV Hackathon 02 Expansion Round
+        <section id="hero" className="relative bg-sun" aria-labelledby="landing-title">
+          <div className={`grid items-center gap-12 pb-16 pt-10 md:pb-24 md:pt-14 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)] lg:gap-10 lg:pt-16 ${shell}`}>
+            <div>
+              <p className="rise text-[14px] font-semibold text-espresso" style={{ animationDelay: "40ms" }}>
+                Centiv v2 for the SERV Hackathon 02 Expansion Round
               </p>
               <h1
                 id="landing-title"
-                className="rise mt-5 text-[42px] font-normal leading-[0.98] tracking-[-0.05em] text-bone sm:text-[58px] lg:text-[68px]"
+                className="rise mt-5 text-[52px] leading-[0.92] text-espresso sm:text-[84px] lg:text-[104px]"
                 style={{ animationDelay: "90ms" }}
               >
-                Research that pays in cents, gets <span className="serif-em">judged,</span> and fixes itself.
+                Research that pays in cents, gets judged, and fixes itself.
               </h1>
-              <p className="rise mt-6 max-w-[520px] text-pretty text-[17px] leading-[1.55] text-mute" style={{ animationDelay: "180ms" }}>
-                Centiv buys data one call at a time, inside a cap you approve with Kite Passport. Reppo reviews what it bought. Centiv answers the critique using only what it already paid for, and says what it still can’t know.
+              <p className="rise mt-7 max-w-[540px] text-pretty text-[18px] leading-[1.5] text-espresso/85" style={{ animationDelay: "180ms" }}>
+                Centiv buys data one call at a time inside a cap you approve with Kite Passport. Reppo reviews what it bought. Centiv answers the critique using only what it already paid for, and says what it still can’t know.
               </p>
               <div className="rise mt-9 flex flex-wrap items-center gap-3" style={{ animationDelay: "270ms" }}>
                 <a href="#try" className={primary}>
@@ -254,18 +309,20 @@ export default function Landing() {
                   See the receipts
                 </a>
               </div>
-              <p className="rise mt-5 max-w-[460px] text-[13px] leading-[1.55] text-dim" style={{ animationDelay: "330ms" }}>
-                The scores on the right are real, from a run on Base. This page never spends.{" "}
-                <a href="#real" className="font-medium text-cent underline decoration-cent/30 underline-offset-[3px] hover:decoration-cent">
-                  What’s real, and what’s simulated
+              <p className="rise mt-5 max-w-[460px] text-[13.5px] leading-[1.55] text-espresso/75" style={{ animationDelay: "330ms" }}>
+                The receipt is real, from a run on Base. This site never spends.{" "}
+                <a href="#real" className="font-semibold underline underline-offset-[3px]">
+                  What’s real and what’s simulated
                 </a>
               </p>
             </div>
             <div className="rise min-w-0" style={{ animationDelay: "220ms" }}>
-              <HeroEvidence />
+              <Receipt />
             </div>
           </div>
         </section>
+
+        <Marquee />
 
         <section id="built" aria-label="Built with" className="border-y border-[rgba(196,148,100,0.25)]">
           <div className={`${shell} py-10 md:py-14`}>
@@ -307,9 +364,9 @@ export default function Landing() {
         </section>
 
         {/* 3. Graph Sharding */}
-        <section id="graphs" className="scroll-mt-20 border-t border-[rgba(196,148,100,0.25)]" aria-labelledby="graphs-title">
+        <section id="graphs" className="on-dark scroll-mt-20 bg-espresso" aria-labelledby="graphs-title">
           <div className={`${shell} ${chapter}`}>
-            <SectionHead split label="Graph Sharding" id="graphs-title" title={<>Three graphs. Each step uses the <span className="serif-em">right tool.</span></>}>
+            <SectionHead dark split label="Graph Sharding" id="graphs-title" title={<>Three graphs. Each step uses the <span className="serif-em">right tool.</span></>}>
               <p>
                 Code does the deterministic work. Decisions make fixed-choice calls. Agents only write text. Each graph is called like a model on SERV Reasoning, and every run says whether it ran in a graph or as a direct call.
               </p>
@@ -337,7 +394,7 @@ export default function Landing() {
         </section>
 
         {/* 4. Try it */}
-        <section id="try" className="scroll-mt-20 border-t border-[rgba(196,148,100,0.25)]" aria-labelledby="try-title">
+        <section id="try" className="scroll-mt-20 bg-sun" aria-labelledby="try-title">
           <div className={`${shell} ${chapter}`}>
             <SectionHead label="Try the loop" id="try-title" title={<>Read the review. Then watch it <span className="serif-em">answer.</span></>}>
               <p>
@@ -458,14 +515,14 @@ export default function Landing() {
         </section>
 
         {/* 10. Closing CTA */}
-        <section id="cta" className="border-t border-[rgba(196,148,100,0.25)]" aria-labelledby="cta-title">
+        <section id="cta" className="bg-tomato" aria-labelledby="cta-title">
           <div className={`text-center ${shell} ${chapter}`}>
             <Reveal>
-              <p className="eyebrow text-cent">Try it</p>
-              <h2 id="cta-title" className="mx-auto mt-5 max-w-[16ch] text-[44px] font-normal leading-[1.02] tracking-[-0.05em] text-bone md:text-[64px]">
+              <p className="text-[14px] font-semibold text-espresso">Try it</p>
+              <h2 id="cta-title" className="mx-auto mt-5 max-w-[14ch] text-[48px] leading-[0.95] text-espresso md:text-[88px]">
                 Spend small. Get <span className="serif-em">checked.</span>
               </h2>
-              <p className="mx-auto mt-6 max-w-[460px] text-[16px] leading-[1.65] text-mute">
+              <p className="mx-auto mt-6 max-w-[460px] text-[16px] leading-[1.65] text-espresso/90">
                 The review loop runs on data Centiv already paid for. The payment replay shows the real 12 Nov run, step by step. No money moves on this site.
               </p>
               <div className="mt-10 flex flex-wrap items-center justify-center gap-3">

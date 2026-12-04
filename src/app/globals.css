@@ -22,7 +22,11 @@
   --color-hold: #a5660e; /* revise / decline — deep amber */
   --color-stop: #a5660e;
   --color-skip: #6f6f6f;
-  --font-display: var(--font-sans-ui);
+  --color-tomato: #F2461C; /* v2 stamp ink — blocks and buttons */
+  --color-espresso: #24120B; /* v2 text and dark sections */
+  --color-sun: #FFC93C; /* v2 hero and highlight field */
+  --color-paper: #FFF7E8; /* v2 receipt paper */
+  --font-display: var(--font-display-ui), var(--font-sans-ui);
   --font-sans: var(--font-sans-ui);
   --font-mono: var(--font-mono-ui);
   --font-serif: var(--font-serif-ui);
@@ -429,3 +433,71 @@ body {
 .cap-dark .cap-mark { background: rgba(251, 231, 218, 0.45); }
 .cap-dark .cap-scale { color: #c9b3c2; }
 .cap-dark .cap-blocked-label { color: #f0c56e; }
+
+
+/* ================= Centiv v2: warm and bold ================= */
+/* Headlines: heavy, tight, left-aligned. Unlayered so they beat utility weights on the landing page. */
+.landing h1, .landing h2 {
+  font-family: var(--font-display-ui), var(--font-sans-ui), ui-sans-serif, sans-serif;
+  font-weight: 800;
+  letter-spacing: -0.045em;
+}
+/* No single-word italic accents: the weight and size carry the headline. */
+.landing .serif-em { font-family: inherit; font-style: normal; font-weight: inherit; letter-spacing: inherit; }
+
+.pill-ink { background: var(--color-espresso); color: var(--color-paper); }
+.pill-ink:hover { background: var(--color-tomato); color: #fff; }
+.pill-ink:active { transform: translateY(1px); }
+.pill-line { background: transparent; color: var(--color-espresso); box-shadow: inset 0 0 0 2px var(--color-espresso); }
+.pill-line:hover { background: var(--color-espresso); color: var(--color-paper); }
+
+/* Cards: hard offset shadow, like a stamped slip */
+.landing .card-gold {
+  background: #FFFBF0;
+  background-image: none;
+  border: 2px solid var(--color-espresso);
+  border-radius: 18px;
+  box-shadow: 5px 5px 0 var(--color-espresso);
+}
+.landing .on-dark .card-gold { box-shadow: 5px 5px 0 var(--color-tomato); }
+
+/* Receipt: the one memorable object on the page */
+.receipt-wrap { filter: drop-shadow(6px 8px 0 var(--color-espresso)); transform: rotate(1.6deg); }
+.receipt {
+  background: #FFFDF6;
+  color: var(--color-espresso);
+  font-family: var(--font-mono-ui), ui-monospace, monospace;
+  font-size: 13px;
+  line-height: 1.5;
+  padding: 26px 24px 44px;
+  -webkit-mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / 20px 100%;
+  mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / 20px 100%;
+}
+.receipt-rule { border: 0; border-top: 2px dashed rgba(36, 18, 11, 0.35); margin: 14px 0; }
+.receipt-row { display: flex; justify-content: space-between; gap: 12px; }
+.receipt-score {
+  font-family: var(--font-display-ui), var(--font-sans-ui), sans-serif;
+  font-weight: 800;
+  font-size: 84px;
+  line-height: 0.9;
+  letter-spacing: -0.06em;
+}
+.receipt-stamp {
+  display: inline-block;
+  border: 3px solid var(--color-tomato);
+  color: var(--color-tomato);
+  border-radius: 6px;
+  padding: 3px 10px;
+  font-family: var(--font-mono-ui), ui-monospace, monospace;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  transform: rotate(-6deg);
+  background: rgba(255, 253, 246, 0.6);
+}
+
+/* Marquee: the single always-on motion */
+@keyframes marquee { to { transform: translateX(-50%); } }
+.marquee-track { display: flex; width: max-content; animation: marquee 38s linear infinite; }
+.marquee:hover .marquee-track { animation-play-state: paused; }
