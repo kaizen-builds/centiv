@@ -3,7 +3,10 @@
   "question": "Why's BTC crashing?",
   "session_id": "agent_session_01a24236-f752-7325-813e-69b601701b80",
   "request_id": "agent_session_req_01a24235-5d20-7697-92df-75505bf133e8",
-  "caps": { "per_call_usdc": "0.001", "total_usdc": "0.002" },
+  "caps": {
+    "per_call_usdc": "0.001",
+    "total_usdc": "0.002"
+  },
   "scope": "GET x402.ottoai.services /filtered-news",
   "wallet": "0x1F1Bf1b9de99A8a78a3b0D01C5B49E71f49A815b",
   "pay_to": "0x0E84dDEdAaE6A779c462C22a59F301EC31B6b808",
@@ -19,7 +22,8 @@
       "block": 66084501,
       "timestamp_utc": "Dec-04-2026 18:01:15 UTC",
       "source_count": 172,
-      "excerpt": "Bitcoin is in a sharp drawdown, having fallen 12.6% in 24 hours from $60,199 to a low of $52,200, with November closing down 25%. The report says the trigger was a headline about encryption (quantum warnings), not a hack, and that leveraged corporate treasury exposure amplified the damage."
+      "excerpt": "Bitcoin is in a sharp quantum-driven drawdown, having crashed 12.6% in 24 hours from $60,199 to a low of $52,200, with November closing down 25% -- its worst month since June 2022 -- and BTC now trading below $60,000. The selloff's trigger was a headline about encryption (NSA quantum warnings plus reports of an AI-discovered attack on Bitcoin's elliptic-curve cryptography), not a hack, and the price damage has been amplified by leveraged corporate treasury exposure...",
+      "source": "Bitcoin is in a sharp quantum-driven drawdown, having crashed 12.6% in 24 hours from $60,199 to a low of $52,200, with November closing down 25% -- its worst month since June 2022 -- and BTC now trading below $60,000. The selloff's trigger was a headline about encryption (NSA quantum warnings plus reports of an AI-discovered attack on Bitcoin's elliptic-curve cryptography), not a hack, and the price damage has been amplified by leveraged corporate treasury exposure..."
     },
     {
       "n": 2,
@@ -32,7 +36,8 @@
       "block": 66084604,
       "timestamp_utc": "Dec-04-2026 18:01:36 UTC",
       "source_count": 26,
-      "excerpt": "The report says the 3 to 4 December flush wiped out roughly $2.1B in BTC longs as price fell from about $60,100 to $50,730, then a snap-back to $55,000 liquidated about $445M in shorts, around $2.55B of total crypto liquidations in 24 hours."
+      "excerpt": "Bitcoin's December 3--4 flush wiped out roughly $2.1B in BTC longs as price fell from ~$60,100 to $50,730, then a snap-back to $55,000 liquidated ~$445M in shorts -- about $2.55B of total crypto liquidations in 24 hours, with BTC the dominant contract...",
+      "source": "Bitcoin's December 3--4 flush wiped out roughly $2.1B in BTC longs as price fell from ~$60,100 to $50,730, then a snap-back to $55,000 liquidated ~$445M in shorts -- about $2.55B of total crypto liquidations in 24 hours, with BTC the dominant contract..."
     },
     {
       "n": 3,
@@ -45,5 +50,5 @@
     }
   ],
   "spent_usdc": "0.002",
-  "honesty": "Both payments are real USDC transfers on Base, checked on Basescan. A Kite Passport session capped at $0.002 enforced the limit and refused call 3 before signing, so no money moved. This run was driven by a separate agent that chose the topics. The Centiv planning graph did not choose them. The text under each call is Otto AI's report as relayed to us, trimmed. These are Otto's claims, not verified facts, and a Reppo score is feedback, not proof."
+  "honesty": "Both payments are real USDC transfers on Base, checked on Basescan. A Kite Passport session capped at $0.002 enforced the limit and refused call 3 before signing, so no money moved. This run was driven by a separate agent that chose the topics. The Centiv planning graph did not choose them. The text under each call is the first lines of Otto AI's report, as relayed to us. These are Otto's claims, not verified facts, and a Reppo score is feedback, not proof."
 }

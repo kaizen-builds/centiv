@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { graphStatus } from "@/lib/server/graphs";
 import {
   excerptText,
+  QUESTION,
+  targets,
   improve,
   revisedAsText,
   reviewWithReppo,
@@ -13,7 +15,6 @@ import {
   type Review,
 } from "@/lib/server/review";
 import { reppoConfigured } from "@/lib/server/reppo";
-import { paidCalls } from "@/lib/verified-run";
 
 export const maxDuration = 60;
 
@@ -53,18 +54,9 @@ function ipOk(ip: string) {
   return true;
 }
 
-/** What Reppo already said about the two paid excerpts in the recorded run. Real, replayed. */
-function recorded() {
-  return paidCalls.map((c) => ({
-    call: c.n,
-    topic: c.topic,
-    score: c.reppo?.score100 ?? null,
-    decision: c.reppo?.decision ?? null,
-    route: c.reppo?.route ?? null,
-    confidence: c.reppo?.confidence ?? null,
-    evalId: c.reppo?.evalId ?? null,
-    note: c.reppo?.note ?? null,
-  }));
+/** The two paid excerpts a visitor can review. */
+function sources() {
+  return targets.map((c) => ({ call: c.n, topic: c.topic, source: c.source }));
 }
 
 export function GET() {
@@ -73,7 +65,7 @@ export function GET() {
     {
       live: { reppo: reppoConfigured(), serv: Boolean(process.env.SERV_API_KEY?.trim()), graphs: graphStatus() },
       allowance: { left: Math.max(0, dailyMax() - used), perDay: dailyMax() },
-      recorded: recorded(),
+      sources: sources(),
     },
     { headers: { "Cache-Control": "no-store" } },
   );
@@ -114,7 +106,7 @@ export async function POST(req: Request) {
 
   rollDay();
   const source = excerptText(call);
-  const question = "What's moving in the crypto and ETH ETF market this week?";
+  const question = QUESTION;
 
   if (body.phase === "review") {
     if (used >= dailyMax()) return NextResponse.json({ error: "Today's review allowance is used up." }, { status: 429 });

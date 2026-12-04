@@ -12,7 +12,7 @@
  * Reppo's verdict is feedback, not proof that any fact is right. No payment happens here.
  */
 
-import { paidCalls, type PaidCall } from "@/lib/verified-run";
+import run from "@/data/run-2026-12-04.json";
 import { chat, parseJson, type Via } from "./graphs";
 import { submitAndPoll, type PollOutcome } from "./reppo";
 
@@ -66,12 +66,23 @@ export type Improvement = {
 
 const PASS_BELOW = 85;
 
-export function targetCall(n: number): PaidCall | null {
-  return paidCalls.find((c) => c.n === n) ?? null;
+export type Target = { n: number; topic: string; source: string };
+
+export const QUESTION: string = run.question;
+
+type RunCall = { n: number; topic: string; outcome: string; source?: string };
+
+/** The two paid excerpts from the 4 Dec run. Text is the first lines of Otto AI's report, as relayed. */
+export const targets: Target[] = (run.calls as RunCall[])
+  .filter((c) => c.outcome === "paid" && c.source)
+  .map((c) => ({ n: c.n, topic: c.topic, source: c.source as string }));
+
+export function targetCall(n: number): Target | null {
+  return targets.find((c) => c.n === n) ?? null;
 }
 
-export function excerptText(c: PaidCall): string {
-  return c.reply.excerpt.join("\n\n").slice(0, 3800);
+export function excerptText(c: Target): string {
+  return c.source.slice(0, 3800);
 }
 
 const CONSTRAINTS =
@@ -79,7 +90,7 @@ const CONSTRAINTS =
 
 /** The exact text Reppo sees. Kept short and public. */
 export function reviewInput(topic: string, body: string): string {
-  return [`User prompt: Latest ${topic} news for a research brief.`, "", "AI response (paid Otto AI excerpt):", body, "", CONSTRAINTS].join("\n");
+  return [`User prompt: ${QUESTION} (news topic searched: ${topic})`, "", "AI response (paid Otto AI excerpt):", body, "", CONSTRAINTS].join("\n");
 }
 
 const DIM_LABEL: Record<string, string> = {

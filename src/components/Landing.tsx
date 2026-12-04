@@ -118,10 +118,10 @@ export default function Landing() {
           <div className={`${shell} ${chapter}`}>
             <Reveal className="max-w-[640px]">
               <h2 id="try-title" className="text-[40px] leading-[0.98] text-bone md:text-[60px]">
-                Read the review. Watch it answer.
+                Run the loop on the BTC data.
               </h2>
               <p className="mt-5 text-[16px] leading-[1.65] text-mute">
-                Real Reppo scores for two excerpts Centiv paid for. Revise one from the data it already holds. Nothing here spends money.
+                Pick one of the two excerpts Centiv paid for. Reppo reviews it live, a graph answers the critique from the same excerpt, and Reppo scores the revision. Nothing here spends money.
               </p>
             </Reveal>
             <Reveal delay={60} className="mt-10">
