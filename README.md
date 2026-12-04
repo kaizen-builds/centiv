@@ -49,9 +49,9 @@ Two OpenServ graphs, created in the [SERV Reasoning console](https://console.ope
 | Graph | Job |
 | --- | --- |
 | `plan` | Topic agent, then a buy / skip / decline decision |
-| `review` | Answer each critique and write the revised brief (agents, decisions and scripts; 11 steps in the console run) |
+| `review` (v2) | One parallel run per critique (agent, decision, quote-check script), then a quote-first revised brief with a script that drops unquoted points and sets confidence |
 
-A graph is called with `POST /v1/responses`: its `gr_` id goes in `model` and the task is sent as a JSON string in `instructions`, as in the [OpenServ Graphs guide](https://console.openserv.ai/graphs/docs). If an id is unset or the call fails, Centiv falls back to a direct SERV call and the UI says which path ran. Code: [`src/lib/server/graphs.ts`](src/lib/server/graphs.ts). Payments are not a graph.
+A graph is called with `POST /v1/responses`: its `gr_` id goes in `model` and the task is sent as a JSON string in `instructions`, as in the [OpenServ Graphs guide](https://console.openserv.ai/graphs/docs). Each graph run takes about a minute, so a step that runs out of time (the site has a 60 second limit per request) to a direct SERV call, and the trace in the UI says which path ran. Code: [`src/lib/server/graphs.ts`](src/lib/server/graphs.ts). Payments are not a graph.
 
 ## Honest labels
 
@@ -96,7 +96,7 @@ See [`.env.example`](.env.example). **Never commit secrets.**
 | --- | --- |
 | `SERV_API_KEY` | SERV Reasoning ([docs](https://docs.openserv.ai/serv-reasoning/api), [console](https://console.openserv.ai/)) |
 | `SERV_MODEL` | Optional model id for direct calls |
-| `CENTIV_GRAPH_PLAN` / `CENTIV_GRAPH_REVIEW` | OpenServ graph ids (`gr_…`). Unset means direct SERV calls |
+| `CENTIV_GRAPH_PLAN` / `CENTIV_GRAPH_REVIEW_V2` | OpenServ graph ids (`gr_…`). Unset means direct SERV calls |
 | `CENTIV_GRAPHS` | Set to `0` to switch graphs off without removing the ids |
 | `REPPO_API_KEY` | Reppo Evaluation API ([agents.md](https://eval.reppo.xyz/agents.md)). Reviews are public, so never send private data |
 | `CENTIV_REVIEW_DAILY_MAX` | Reppo reviews a day from the public site (default 20) |

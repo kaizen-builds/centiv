@@ -27,7 +27,7 @@ An earlier real run (12 Nov 2026) is kept in `evidence/` and `/api/evidence`.
 Two OpenServ graphs, created in the SERV Reasoning console and called through `POST /v1/responses` by `gr_` id:
 
 - **plan** — topic (agent), buy / skip / decline (decision)
-- **review** — answer each critique and write the revised brief (agents, decisions and scripts; 11 steps per run)
+- **review (v2, `centiv-review-v2`)** — one parallel run per critique: an agent finds the supporting passage, a decision step sets addressed / partly / not, and a script checks the quote against the paid excerpt. A second task writes the revised brief quote-first, and a script drops any point without a verbatim quote and sets confidence. Each run takes about a minute, so on the site a step that runs out of time falls back to the direct SERV model, and the trace says which one ran.
 
 Payments are not a graph. Kite Passport's `kpass` runs as local code. Critique extraction, the figure check and the "what changed" count are plain code. If a graph call fails, Centiv falls back to a direct SERV call and the UI says which path ran. Code: `src/lib/server/graphs.ts`.
 
@@ -35,11 +35,11 @@ Payments are not a graph. Kite Passport's `kpass` runs as local code. Critique e
 
 1. Reppo reviews a paid excerpt (consent required; reviews are public).
 2. Code turns Reppo's rubric scores and verdict into critiques.
-3. The review graph answers each from held data only, marks it addressed / partly / not, and names a follow-up topic when it needs more data.
-4. A code check drops any figure that is not in the paid excerpt.
+3. The review graph answers each critique in its own parallel run, from held data only, and names a follow-up topic when it needs more data.
+4. Code checks every quote against the paid excerpt and drops any figure that is not in it.
 5. Reppo scores the revision, so the change is measured.
 
-One live run on the BTC excerpt: Reppo scored the revision 86 / 100 (accept, medium confidence). The original brief scored 75 first. The revised brief was more cautious (confidence low), which can raise a score. It is feedback, not proof that any fact is right.
+One live run on the BTC excerpt (4 Dec 2026): Reppo scored the original 51 / 100 (reject), 4 critiques were answered by the OpenServ graph in parallel, code verified a real quote for 1 of 4, and Reppo scored the revision 81 / 100 (accept, medium confidence). Reppo is noisy: the same excerpt scored 31, 26, 42, 44, 50, 51 and 53 on different runs, and a score can fail with no reason. It is feedback, not proof that any fact is right.
 
 ## Honest limits
 
