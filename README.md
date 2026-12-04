@@ -22,6 +22,8 @@ Both payments were checked on Basescan (status success, 0.001 USDC, session wall
 
 Earlier real runs (10 and 12 Nov 2026, including Reppo scores of 55 and 82 on the 12 Nov excerpts) are archived in [`evidence/`](evidence/) and served at `/api/evidence`.
 
+![Kite Passport: the spending cap](docs/kite-flow.png)
+
 ## How it works
 
 ```mermaid
@@ -42,11 +44,13 @@ flowchart LR
 - **Answer back.** The `review` graph answers each critique using only the paid excerpt, marks it addressed, partly or not, and names a follow-up topic when it needs more data.
 - **Check in code.** A figure check drops any number that is not in the paid excerpt. A table counts what changed.
 
-### How the pieces fit
+### Reppo, the judge
 
-![How Centiv works](docs/centiv-flow.png)
+![Reppo: the independent judge](docs/reppo-flow.png)
 
 ### Graph Sharding
+
+![OpenServ graph: Graph Sharding in Centiv](docs/graph-flow.png)
 
 Two OpenServ graphs, created in the [SERV Reasoning console](https://console.openserv.ai/graphs) from the prompts in [`docs/graphs/`](docs/graphs/):
 
