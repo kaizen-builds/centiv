@@ -27,7 +27,7 @@ const serif = Newsreader({
   weight: ["400", "500", "600"],
 });
 
-const site = "https://centiv-gilt.vercel.app";
+const site = "https://centiv-app.vercel.app";
 const title = "Centiv — research that pays in cents, gets judged, and fixes itself";
 const description =
   "Centiv buys data one call at a time inside a Kite Passport cap. Reppo reviews what it bought, and Centiv answers the critique using only what it already paid for.";

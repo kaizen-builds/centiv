@@ -6,7 +6,7 @@ Centiv is a research agent that buys data one call at a time inside a [Kite Pass
 
 Built for **SERV Hackathon 02, Kite track** (Expansion Round: Graph Sharding).
 
-[Live site](https://centiv-gilt.vercel.app) · [Receipts](https://centiv-gilt.vercel.app/#proof) · [Submission notes](SUBMISSION.md)
+[Live site](https://centiv-app.vercel.app) · [Receipts](https://centiv-app.vercel.app/#proof) · [Submission notes](SUBMISSION.md)
 
 ## Proof: a real run on Base (4 Dec 2026)
 

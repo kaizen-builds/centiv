@@ -2,7 +2,7 @@
 
 **Research that pays in cents, and can stop.**
 
-Live site: https://centiv-gilt.vercel.app · Code: https://github.com/kaizen-builds/centiv
+Live site: https://centiv-app.vercel.app · Code: https://github.com/kaizen-builds/centiv
 
 ## What it is
 
