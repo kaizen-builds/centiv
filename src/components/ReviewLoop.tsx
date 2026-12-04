@@ -16,7 +16,7 @@ type Recorded = {
 };
 
 type Info = {
-  live: { reppo: boolean; serv: boolean; graphs: { plan: boolean; spend: boolean; review: boolean } };
+  live: { reppo: boolean; serv: boolean; graphs: { plan: boolean; review: boolean } };
   allowance: { left: number; perDay: number };
   recorded: Recorded[];
 };

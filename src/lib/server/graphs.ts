@@ -1,12 +1,14 @@
 /**
  * OpenServ Graph Sharding client (Centiv v2).
  *
- * Centiv's work is split into three graphs. Code does the deterministic steps,
- * decisions make the fixed-choice calls, and agents only write text:
+ * Two of Centiv's steps run as graphs. Decisions make the fixed-choice calls and
+ * agents only write text:
  *
  *   plan    — pick the Otto topic (agent) and buy / skip / decline (decision)
- *   spend   — x402 quote, Kite Passport cap check, receipt (code)
- *   review  — Reppo critique -> follow-up plan -> revised brief (agent + code)
+ *   review  — answer each Reppo critique and write the revised brief (agent)
+ *
+ * The payment step (x402 quote, Kite Passport cap check, kpass) is NOT a graph.
+ * It runs as local code on the owner's machine, because kpass cannot run in a hosted graph.
  *
  * A graph is called like a model: its `gr_…` id goes in the `model` field of an
  * OpenAI-compatible chat completion on SERV Reasoning. If a graph id is not set,
@@ -20,12 +22,11 @@
 const BASE = process.env.SERV_BASE_URL?.trim() || "https://inference-api.openserv.ai/v1";
 const DIRECT_MODEL = process.env.SERV_MODEL?.trim() || "gpt-5.4-mini";
 
-export type GraphName = "plan" | "spend" | "review";
+export type GraphName = "plan" | "review";
 export type Via = "graph" | "direct";
 
 const ENV_KEY: Record<GraphName, string> = {
   plan: "CENTIV_GRAPH_PLAN",
-  spend: "CENTIV_GRAPH_SPEND",
   review: "CENTIV_GRAPH_REVIEW",
 };
 
@@ -38,7 +39,7 @@ export function graphId(name: GraphName): string | null {
 
 /** For the status endpoint and the UI: which graphs are configured. Never exposes ids. */
 export function graphStatus(): Record<GraphName, boolean> {
-  return { plan: !!graphId("plan"), spend: !!graphId("spend"), review: !!graphId("review") };
+  return { plan: !!graphId("plan"), review: !!graphId("review") };
 }
 
 export type ChatInput = {

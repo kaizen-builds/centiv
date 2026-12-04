@@ -55,11 +55,13 @@ export async function POST(req: Request) {
   let topic: string;
   let topic_source: "serv" | "fallback" | "direct";
   let topic_rationale: string | undefined;
+  let topic_via: "graph" | "direct" | undefined;
   if (question) {
     const chosen = await chooseOttoTopic(question, usedTopics);
     topic = chosen.topic;
     topic_source = chosen.source;
     topic_rationale = chosen.rationale;
+    topic_via = chosen.via;
   } else if (validTopic(body.topic)) {
     topic = (body.topic as string).trim();
     topic_source = "direct";
@@ -68,7 +70,7 @@ export async function POST(req: Request) {
   }
   if (topic && !usedTopicsThisProcess.includes(topic.toLowerCase())) usedTopicsThisProcess.push(topic.toLowerCase());
   const url = merchantUrl(topic);
-  const topicMeta = { question: question || undefined, topic, topic_source, topic_rationale };
+  const topicMeta = { question: question || undefined, topic, topic_source, topic_rationale, topic_via };
 
   const { maxPerCall, maxTotal } = liveLimits();
   const quote = await probePrice(url);

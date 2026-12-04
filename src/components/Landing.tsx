@@ -98,15 +98,6 @@ const graphs: { name: string; job: string; nodes: { n: string; k: Who }[] }[] = 
     ],
   },
   {
-    name: "spend",
-    job: "Pay or stop",
-    nodes: [
-      { n: "x402 quote", k: "Code" },
-      { n: "Kite Passport cap check", k: "Code" },
-      { n: "Receipt and audit row", k: "Code" },
-    ],
-  },
-  {
     name: "review",
     job: "Judge and improve",
     nodes: [
@@ -366,12 +357,12 @@ export default function Landing() {
         {/* 3. Graph Sharding */}
         <section id="graphs" className="on-dark scroll-mt-20 bg-espresso" aria-labelledby="graphs-title">
           <div className={`${shell} ${chapter}`}>
-            <SectionHead dark split label="Graph Sharding" id="graphs-title" title={<>Three graphs. Each step uses the <span className="serif-em">right tool.</span></>}>
+            <SectionHead dark split label="Graph Sharding" id="graphs-title" title={<>Two graphs. Each step uses the <span className="serif-em">right tool.</span></>}>
               <p>
-                Code does the deterministic work. Decisions make fixed-choice calls. Agents only write text. Each graph is called like a model on SERV Reasoning, and every run says whether it ran in a graph or as a direct call.
+                Decisions make fixed-choice calls and agents only write text. Each graph is called like a model on SERV Reasoning, and every run says whether it ran in a graph or as a direct call. Payments stay as local code, because Kite Passport’s CLI can’t run inside a hosted graph.
               </p>
             </SectionHead>
-            <ul className="mt-14 grid gap-5 lg:grid-cols-3 lg:gap-6">
+            <ul className="mt-14 grid gap-5 lg:grid-cols-2 lg:gap-6">
               {graphs.map((g, i) => (
                 <Reveal as="li" key={g.name} delay={i * 80} className="card-gold p-7">
                   <p className="num text-[12px] text-cent">centiv-{g.name}</p>

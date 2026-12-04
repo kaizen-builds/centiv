@@ -4,7 +4,7 @@
 
 ## What's new in v2 (SERV Hackathon 02 Expansion Round)
 
-- **Graph Sharding runs the main flow.** Three OpenServ graphs: `plan` (topic agent + buy/skip/decline decision), `spend` (x402 quote, Kite Passport cap check, receipt — code) and `review` (critique, revise, figure check, what changed). A graph is called like a model: its `gr_` id goes in the `model` field of a SERV chat completion. If an id is unset or the call fails, Centiv falls back to a direct SERV call and the run reports which path ran. See `src/lib/server/graphs.ts`. **Check the request shape against your OpenServ console: it follows how other builds describe graph calls, and it has not been verified against the docs.**
+- **Graph Sharding runs the main flow.** Two OpenServ graphs: `plan` (topic agent + buy/skip/decline decision) and `review` (answer each critique, write the revised brief). Payments are not a graph: `kpass` runs as local code on the owner's machine. Critique extraction, the figure check and the "what changed" count are plain code. A graph is called like a model: its `gr_` id goes in the `model` field of a SERV chat completion. If an id is unset or the call fails, Centiv falls back to a direct SERV call and the run reports which path ran. See `src/lib/server/graphs.ts`. **Check the request shape against your OpenServ console: it follows how other builds describe graph calls, and it has not been verified against the docs.**
 - **A Reppo critique loop.** Reppo reviews a paid excerpt. Code turns Reppo's own rubric scores and checks into a critique list (no model writes them). The `review` graph answers each critique using only the excerpt Centiv already paid for, marks it addressed / partly / not, and proposes a short follow-up topic when it needs data it lacks. A code check drops any figure that is not in the paid excerpt. Optionally Reppo re-reviews the revision so the score change is measured, not claimed. See `src/lib/server/review.ts` and `POST /api/review`.
 - **New site.** The landing page leads with the real Reppo scores from the 12 Nov run (55 and 82), explains the loop and the graphs, and has the live review widget.
 - **Fixes.** Invalid Tailwind colour classes (spaces inside `rgba()`) corrected so hairlines render; status pill reports Graph Sharding on/off; footer and FAQ updated.
@@ -114,7 +114,7 @@ See [`.env.example`](.env.example). Summary:
 | --- | --- |
 | `SERV_API_KEY` | SERV Reasoning at `https://inference-api.openserv.ai` ([docs](https://docs.openserv.ai/serv-reasoning/api), [console](https://console.openserv.ai/)) |
 | `SERV_MODEL` | Optional model id (default `gpt-5.4-mini`) |
-| `CENTIV_GRAPH_PLAN` / `_SPEND` / `_REVIEW` | OpenServ Graph Sharding graph ids (`gr_…`). Unset = direct SERV calls |
+| `CENTIV_GRAPH_PLAN` / `_REVIEW` | OpenServ Graph Sharding graph ids (`gr_…`). Unset = direct SERV calls |
 | `CENTIV_GRAPHS` | Set to `0` to switch graphs off without removing the ids |
 | `CENTIV_REVIEW_DAILY_MAX` | Reppo reviews per day from the public site (default 20; each costs credits) |
 | `REPPO_API_KEY` | Reppo Evaluation API ([agents.md](https://eval.reppo.xyz/agents.md), [concepts](https://docs.reppo.ai/concepts/evaluation-api)) |

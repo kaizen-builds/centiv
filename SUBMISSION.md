@@ -20,11 +20,12 @@ Receipts: `evidence/verified-run.json` and `/api/evidence`.
 
 ## How Graph Sharding is used
 
-Three graphs, each node the right tool (code / decision / agent):
+Two graphs:
 
 - **plan** — topic (agent), buy / skip / decline (decision)
-- **spend** — x402 quote, Kite Passport cap check, receipt and audit row (code)
-- **review** — Reppo scores to critiques (code), answer each critique (agent), figure check (code), what changed (code)
+- **review** — answer each Reppo critique and write the revised brief (agent)
+
+Payments are not a graph. Kite Passport's `kpass` runs as local code on the owner's machine. Critique extraction, the figure check and the "what changed" count are plain code.
 
 Graphs are called by `gr_` id through SERV Reasoning, with a direct-call fallback that the UI reports. Code: `src/lib/server/graphs.ts`.
 

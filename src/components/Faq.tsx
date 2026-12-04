@@ -10,10 +10,10 @@ const items: { q: string; a: ReactNode }[] = [
     q: "What does Graph Sharding do in Centiv?",
     a: (
       <>
-        Centiv’s work is split into three OpenServ graphs: plan, spend and review. Code runs the deterministic steps
-        (quotes, cap checks, receipts, counting what changed), decisions make the fixed-choice calls, and agents only
-        write text. Each run says whether it ran in a graph or as a direct SERV call, so a missing graph is never
-        passed off as a working one.
+        Two steps run as OpenServ graphs: plan (pick the topic, decide buy, skip or decline) and review (answer each
+        Reppo critique and write the revised brief). Payments are not a graph: Kite Passport’s CLI runs as local code
+        on the owner’s machine. Each run says whether it ran in a graph or as a direct SERV call, so a missing graph is
+        never passed off as a working one.
       </>
     ),
   },
