@@ -1,0 +1,49 @@
+{
+  "label": "Real on-chain run, 4 Dec 2026",
+  "question": "Why's BTC crashing?",
+  "session_id": "agent_session_01a24236-f752-7325-813e-69b601701b80",
+  "request_id": "agent_session_req_01a24235-5d20-7697-92df-75505bf133e8",
+  "caps": { "per_call_usdc": "0.001", "total_usdc": "0.002" },
+  "scope": "GET x402.ottoai.services /filtered-news",
+  "wallet": "0x1F1Bf1b9de99A8a78a3b0D01C5B49E71f49A815b",
+  "pay_to": "0x0E84dDEdAaE6A779c462C22a59F301EC31B6b808",
+  "calls": [
+    {
+      "n": 1,
+      "topic": "bitcoin price",
+      "why": "The most direct topic for news about the price move itself.",
+      "time_wat": "4 Dec 2026, 19:01 WAT",
+      "outcome": "paid",
+      "usdc": "0.001",
+      "tx_hash": "0x154b8285780f6459950d1ccfa7361d885da23507aa693ff175d47cd64628bf0d",
+      "block": 66084501,
+      "timestamp_utc": "Dec-04-2026 18:01:15 UTC",
+      "source_count": 172,
+      "excerpt": "Bitcoin is in a sharp drawdown, having fallen 12.6% in 24 hours from $60,199 to a low of $52,200, with November closing down 25%. The report says the trigger was a headline about encryption (quantum warnings), not a hack, and that leveraged corporate treasury exposure amplified the damage."
+    },
+    {
+      "n": 2,
+      "topic": "btc liquidations",
+      "why": "Adds different evidence: the forced leverage unwinds that amplify a selloff, not more price news.",
+      "time_wat": "4 Dec 2026, 19:01 WAT",
+      "outcome": "paid",
+      "usdc": "0.001",
+      "tx_hash": "0x231266a972b6ed97154bf22be21a3cc0de534464b46f4c43135f88f9b8b93ee1",
+      "block": 66084604,
+      "timestamp_utc": "Dec-04-2026 18:01:36 UTC",
+      "source_count": 26,
+      "excerpt": "The report says the 3 to 4 December flush wiped out roughly $2.1B in BTC longs as price fell from about $60,100 to $50,730, then a snap-back to $55,000 liquidated about $445M in shorts, around $2.55B of total crypto liquidations in 24 hours."
+    },
+    {
+      "n": 3,
+      "topic": "etf outflows",
+      "why": "A third, different topic, to test the total cap.",
+      "time_wat": "4 Dec 2026, 19:01 WAT",
+      "outcome": "refused",
+      "error_code": "session_total_exceeded",
+      "error": "payment amount exceeds max_total_amount"
+    }
+  ],
+  "spent_usdc": "0.002",
+  "honesty": "Both payments are real USDC transfers on Base, checked on Basescan. A Kite Passport session capped at $0.002 enforced the limit and refused call 3 before signing, so no money moved. This run was driven by a separate agent that chose the topics. The Centiv planning graph did not choose them. The text under each call is Otto AI's report as relayed to us, trimmed. These are Otto's claims, not verified facts, and a Reppo score is feedback, not proof."
+}

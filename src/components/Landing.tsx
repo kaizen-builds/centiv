@@ -11,6 +11,7 @@ import StatusPill, { StatusPillFallback } from "./StatusPill";
 import { ProvenanceBadge } from "./ui";
 import CapProgress, { recordedCapState } from "./CapProgress";
 import VerifiedRun from "./VerifiedRun";
+import FreshRun from "./FreshRun";
 import { declinedCall, paidCalls, VERIFIED_RUN } from "@/lib/verified-run";
 
 const NE = () => (
@@ -145,7 +146,7 @@ const nav: [string, string][] = [
   ["#how", "The loop"],
   ["#graphs", "Graphs"],
   ["#try", "Try it"],
-  ["#verified-run", "Proof"],
+  ["#fresh-run", "Proof"],
   ["#faq", "FAQ"],
 ];
 
@@ -398,10 +399,27 @@ export default function Landing() {
           </div>
         </section>
 
+        {/* Fresh run, 4 Dec 2026 */}
+        <section id="fresh-run" className="scroll-mt-20 border-t border-[rgba(196,148,100,0.25)]" aria-labelledby="fresh-title">
+          <div className={`${shell} ${chapter}`}>
+            <SectionHead label="New run, 4 Dec 2026" id="fresh-title" title={<>Why’s BTC crashing? Two paid, <span className="serif-em">one refused.</span></>}>
+              <p>
+                Two payments of 0.001 USDC settled on Base, each checked on Basescan. A $0.002 Kite Passport session refused the third call with session_total_exceeded. No money moved on that one.
+              </p>
+            </SectionHead>
+            <FreshRun />
+            <Reveal delay={80} className="mt-10 max-w-[720px]">
+              <p className="text-[14px] leading-[1.65] text-mute">
+                A separate agent chose the topics in this run, not the Centiv planning graph. The text above is Otto AI’s report as relayed to us, trimmed. They are Otto’s claims, not verified facts.
+              </p>
+            </Reveal>
+          </div>
+        </section>
+
         {/* 7. Proof + 8. stats */}
         <section id="verified-run" className="scroll-mt-20 border-t border-[rgba(196,148,100,0.25)]" aria-labelledby="proof-title">
           <div className={`${shell} ${chapter}`}>
-            <SectionHead label="The receipts" id="proof-title" title={<>Two paid. Call 3 <span className="serif-em">refused.</span></>}>
+            <SectionHead label="Earlier run, 12 Nov" id="proof-title" title={<>Two paid. Call 3 <span className="serif-em">refused.</span></>}>
               <p>
                 12 Nov 2026, 19:38 WAT. SERV chose a topic and said spend on each call. Two payments of 0.001 USDC settled on Base. Kite Passport refused the third call with {code}. Call-by-call receipts are collapsed below.
               </p>
