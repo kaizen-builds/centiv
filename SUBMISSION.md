@@ -1,49 +1,53 @@
-# Centiv v2 — Expansion Round submission
+# Centiv v2 — SERV Hackathon 02 Expansion Round (Kite track)
 
-**Research that pays in cents, gets judged, and fixes itself.**
+**Research that pays in cents, and can stop.**
 
 Live site: https://centiv-gilt.vercel.app · Code: https://github.com/kaizen-builds/centiv
 
 ## What it is
 
-Centiv is a research agent that buys data one call at a time inside a Kite Passport spending cap. v2 adds an independent review: Reppo scores what Centiv bought, and Centiv answers the critique using only the data it already paid for.
+Centiv is a research agent that buys data one call at a time inside a Kite Passport spending cap. When a call would break the cap, Kite Passport refuses it and no money moves. v2 adds a second step after payment: Reppo reviews what Centiv bought, and a graph answers the critique using only the data Centiv already paid for.
 
-## The evidence it starts from (real, 12 Nov 2026, 19:38 WAT, Base)
+## The Kite Passport evidence (real, 4 Dec 2026, Base)
 
-| Call | Topic | Outcome | Reppo |
+Question: "Why's BTC crashing?" Session capped at $0.001 per call and $0.002 in total, scoped to Otto AI `/filtered-news`.
+
+| Call | Topic | Outcome | Proof |
 | --- | --- | --- | --- |
-| 1 | eth etf | Paid 0.001 USDC | 55 / 100, reject, block, medium confidence |
-| 2 | crypto flows | Paid 0.001 USDC | 82 / 100, accept, review, low confidence (evaluators disagreed) |
-| 3 | fund flows | Refused by Kite Passport (`session_total_exceeded`) | — |
+| 1 | bitcoin price | Paid 0.001 USDC | [Basescan](https://basescan.org/tx/0x154b8285780f6459950d1ccfa7361d885da23507aa693ff175d47cd64628bf0d), block 66084501 |
+| 2 | btc liquidations | Paid 0.001 USDC | [Basescan](https://basescan.org/tx/0x231266a972b6ed97154bf22be21a3cc0de534464b46f4c43135f88f9b8b93ee1), block 66084604 |
+| 3 | etf outflows | Refused by Kite Passport (`session_total_exceeded`) | No transaction. No money moved. |
 
-Receipts: `evidence/verified-run.json` and `/api/evidence`.
+Both payments were checked on Basescan: status success, 0.001 USDC each, from the session wallet to Otto AI's address. The session was driven by a separate agent that chose the topics. The Centiv planning graph did not choose them in this run.
+
+An earlier real run (12 Nov 2026) is kept in `evidence/` and `/api/evidence`.
 
 ## How Graph Sharding is used
 
-Two graphs:
+Two OpenServ graphs, created in the SERV Reasoning console and called through `POST /v1/responses` by `gr_` id:
 
 - **plan** — topic (agent), buy / skip / decline (decision)
-- **review** — answer each Reppo critique and write the revised brief (agent)
+- **review** — answer each critique and write the revised brief (agents, decisions and scripts; 11 steps per run)
 
-Payments are not a graph. Kite Passport's `kpass` runs as local code on the owner's machine. Critique extraction, the figure check and the "what changed" count are plain code.
+Payments are not a graph. Kite Passport's `kpass` runs as local code. Critique extraction, the figure check and the "what changed" count are plain code. If a graph call fails, Centiv falls back to a direct SERV call and the UI says which path ran. Code: `src/lib/server/graphs.ts`.
 
-Graphs are called by `gr_` id through SERV Reasoning, with a direct-call fallback that the UI reports. Code: `src/lib/server/graphs.ts`.
-
-## The critique loop
+## The review loop (live on the site)
 
 1. Reppo reviews a paid excerpt (consent required; reviews are public).
-2. Code turns Reppo's rubric scores and checks into critiques.
-3. The review graph answers each from held data only, marks it addressed / partly / not, and names follow-up topics it would need to buy.
+2. Code turns Reppo's rubric scores and verdict into critiques.
+3. The review graph answers each from held data only, marks it addressed / partly / not, and names a follow-up topic when it needs more data.
 4. A code check drops any figure that is not in the paid excerpt.
-5. Optionally Reppo re-reviews the revision.
+5. Reppo scores the revision, so the change is measured.
+
+One live run on the BTC excerpt: Reppo scored the revision 86 / 100 (accept, medium confidence). [FILL IN: the "before" score from the same run.] The revised brief was more cautious (confidence low), which can raise a score. It is feedback, not proof that any fact is right.
 
 ## Honest limits
 
-- The public site never spends money. Live payments are owner-only and local.
+- The public site never spends money. Live payments are owner-only.
 - The review loop uses data already paid for; follow-up purchases are proposals.
-- The paid replies are Otto AI's claims, not verified by Centiv. A Reppo verdict is feedback, not proof.
-- [TO FILL AFTER YOUR LIVE RUN] A real before/after (Reppo score on the revision, critiques addressed) once you run it with keys set. Do not quote numbers until you have them.
+- Otto AI's reports are Otto's claims, not verified by Centiv. A Reppo verdict is feedback, not proof.
+- The 4 Dec run's topics were chosen by a separate agent, not by the plan graph.
 
 ## Disclosure
 
-[kaizen to fill in any Kite / OpenServ / Reppo affiliation, or "none"]
+[FILL IN: any Kite / OpenServ / Reppo affiliation, or "none"]
