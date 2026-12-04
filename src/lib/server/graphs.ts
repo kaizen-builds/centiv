@@ -33,8 +33,19 @@ const ENV_KEY: Record<GraphName, string> = {
 };
 
 /** A graph id from env, or null if unset, malformed, or switched off with CENTIV_GRAPHS=0. */
+/**
+ * The v2 review graph ("centiv-review-v2" in the OpenServ console). It is committed here so the
+ * deployment uses it without a settings change. A graph id is not a secret: running it needs the
+ * SERV API key. CENTIV_GRAPH_REVIEW_V2 overrides it, and CENTIV_GRAPHS=0 switches graphs off.
+ */
+const REVIEW_V2_DEFAULT = "gr_ec335dfba33720ea";
+
 export function graphId(name: GraphName): string | null {
   if (process.env.CENTIV_GRAPHS?.trim() === "0") return null;
+  if (name === "review") {
+    const v2 = process.env.CENTIV_GRAPH_REVIEW_V2?.trim() || REVIEW_V2_DEFAULT;
+    return /^gr_[A-Za-z0-9_-]+$/.test(v2) ? v2 : null;
+  }
   const id = process.env[ENV_KEY[name]]?.trim();
   return id && /^gr_[A-Za-z0-9_-]+$/.test(id) ? id : null;
 }
