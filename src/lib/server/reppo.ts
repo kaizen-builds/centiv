@@ -87,7 +87,7 @@ type ReppoResult = {
 
 export type PollOutcome =
   | { kind: "completed"; evalId: string; result: ReppoResult }
-  | { kind: "failed"; evalId: string }
+  | { kind: "failed"; evalId: string; reason?: string }
   | { kind: "pending"; evalId: string }
   | { kind: "submit-error"; status?: number; message: string }
   | { kind: "no-id" }
@@ -135,6 +135,7 @@ export async function submitAndPoll(input: string, pollMs: number): Promise<Poll
       if (!read.ok) continue;
       const body = (await read.json()) as {
         status?: string;
+        error?: unknown;
         score?: number | null;
         route?: string | null;
         result?: {
@@ -149,7 +150,11 @@ export async function submitAndPoll(input: string, pollMs: number): Promise<Poll
         } | null;
       };
 
-      if (body.status === "FAILED") return { kind: "failed", evalId };
+      if (body.status === "FAILED") {
+        const reason = body.error == null ? undefined : (typeof body.error === "string" ? body.error : JSON.stringify(body.error)).slice(0, 200);
+        console.error("Reppo eval FAILED", evalId, reason);
+        return { kind: "failed", evalId, reason };
+      }
 
       if (body.status === "COMPLETED" && body.result) {
         const score100 = body.result.score ?? body.score ?? 0;

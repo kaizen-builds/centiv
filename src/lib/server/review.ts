@@ -140,7 +140,7 @@ function fromOutcome(o: PollOutcome): Review {
     return { status: "pending", evalId: o.evalId, critiques: [], note: "Reppo is still scoring. Try again in a minute." };
   }
   if (o.kind === "failed") {
-    return { status: "failed", evalId: o.evalId, critiques: [], note: "Reppo could not score this brief." };
+    return { status: "failed", evalId: o.evalId, critiques: [], note: o.reason ? `Reppo could not score this brief: ${o.reason}` : "Reppo could not score this brief (no reason given). Reference: " + o.evalId };
   }
   return { status: "error", critiques: [], note: "Reppo could not be reached." };
 }
