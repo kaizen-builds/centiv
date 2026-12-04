@@ -54,7 +54,7 @@ type Step = "idle" | "review" | "improve" | "rereview" | "done";
 
 const STEPS: { id: Exclude<Step, "idle" | "done">; label: string }[] = [
   { id: "review", label: "Reppo reviews the excerpt" },
-  { id: "improve", label: "A graph answers each critique" },
+  { id: "improve", label: "An OpenServ graph answers each critique" },
   { id: "rereview", label: "Reppo scores the revision" },
 ];
 
@@ -257,7 +257,7 @@ export default function ReviewLoop() {
               <p className="text-[16px] font-medium text-bone">What happens when you run it</p>
               <ol className="mt-3 list-decimal space-y-2 pl-5 text-[14px] leading-[1.6] text-mute">
                 <li>Reppo scores this excerpt and says what is weak.</li>
-                <li>A graph answers each critique using only the excerpt. Anything it can’t fix becomes a follow-up topic.</li>
+                <li>An OpenServ graph answers each critique using only the excerpt. Anything it can’t fix becomes a follow-up topic.</li>
                 <li>Reppo scores the revision, so the change is measured, not claimed.</li>
               </ol>
             </div>
@@ -295,7 +295,7 @@ export default function ReviewLoop() {
           {imp && (
             <div className="mt-8 space-y-5">
               <div className="flex flex-wrap items-center gap-2">
-                <Chip>{imp.via === "graph" ? "Ran in a graph" : imp.via === "direct" ? "Direct SERV call" : "Not run"}</Chip>
+                <Chip>{imp.via === "graph" ? "Ran in the OpenServ graph" : imp.via === "direct" ? "Direct SERV call" : "Not run"}</Chip>
                 <span className="text-[12.5px] text-dim">{imp.note}</span>
               </div>
               {imp.trace && imp.trace.length > 0 && (

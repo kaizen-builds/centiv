@@ -140,7 +140,7 @@ export default function Landing() {
                 After it pays, it checks its work.
               </h2>
               <p className="mt-5 text-[16px] leading-[1.65] text-mute">
-                Reppo reviews what Centiv bought. A graph answers the critique using only that data, and Reppo scores the revision. Nothing here spends money.
+                Reppo reviews what Centiv bought. An OpenServ graph answers each critique using only that data, and Reppo scores the revision. Nothing here spends money.
               </p>
             </Reveal>
             <Reveal delay={60} className="mt-10">
