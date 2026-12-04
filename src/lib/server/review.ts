@@ -123,7 +123,7 @@ export function critiquesFrom(r: {
   return out.slice(0, 8);
 }
 
-function fromOutcome(o: PollOutcome): Review {
+export function fromOutcome(o: PollOutcome): Review {
   if (o.kind === "completed") {
     const r = o.result;
     return {

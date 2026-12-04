@@ -94,7 +94,7 @@ export default function ReviewLoop() {
     reset();
   }
 
-  async function post(phase: "review" | "improve" | "rereview", extra: object) {
+  async function post(phase: "review" | "improve" | "rereview" | "poll", extra: object) {
     const res = await fetch("/api/review", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -105,13 +105,27 @@ export default function ReviewLoop() {
     return data;
   }
 
+  /** Reppo can take a few minutes. Keep reading the same evaluation (no new charge) until it finishes. */
+  async function settle(first: Review, extra: object): Promise<{ review: Review; changed?: Changed }> {
+    let cur = first;
+    let changed: Changed | undefined;
+    const start = Date.now();
+    while (cur.status === "pending" && cur.evalId && Date.now() - start < 300_000) {
+      const d = await post("poll", { evalId: cur.evalId, ...extra });
+      cur = d.review as Review;
+      changed = (d.changed as Changed | undefined) ?? changed;
+    }
+    return { review: cur, changed };
+  }
+
   async function run() {
     reset();
     let used = 0;
     try {
       setStep("review");
-      const r = (await post("review", {})).review as Review;
+      const first = (await post("review", {})).review as Review;
       used++;
+      const r = (await settle(first, {})).review;
       if (r.status !== "completed") throw new Error(r.note);
       setReview(r);
 
@@ -125,10 +139,11 @@ export default function ReviewLoop() {
       setStep("rereview");
       const a = await post("rereview", { review: r, improvement });
       used++;
-      const afterReview = a.after as Review;
+      const settled = await settle(a.after as Review, { review: r, improvement });
+      const afterReview = settled.review;
       if (afterReview.status !== "completed") throw new Error(afterReview.note);
       setAfter(afterReview);
-      setChanged(a.changed as Changed);
+      setChanged((settled.changed ?? a.changed) as Changed);
       setStep("done");
     } catch (e) {
       setErr(e instanceof Error ? e.message : "Something went wrong.");

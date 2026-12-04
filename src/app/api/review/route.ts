@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { graphStatus } from "@/lib/server/graphs";
 import {
   excerptText,
+  fromOutcome,
   QUESTION,
   targets,
   improve,
@@ -14,7 +15,7 @@ import {
   type Improvement,
   type Review,
 } from "@/lib/server/review";
-import { reppoConfigured } from "@/lib/server/reppo";
+import { pollEval, reppoConfigured } from "@/lib/server/reppo";
 
 export const maxDuration = 60;
 
@@ -45,6 +46,15 @@ function rollDay() {
     used = 0;
   }
 }
+const polls = new Map<string, number[]>();
+function pollOk(ip: string) {
+  const now = Date.now();
+  const recent = (polls.get(ip) ?? []).filter((t) => now - t < 3_600_000);
+  if (recent.length >= 120) return false;
+  recent.push(now);
+  polls.set(ip, recent);
+  return true;
+}
 function ipOk(ip: string) {
   const now = Date.now();
   const recent = (hits.get(ip) ?? []).filter((t) => now - t < 3_600_000);
@@ -72,7 +82,8 @@ export function GET() {
 }
 
 type Body = {
-  phase?: "review" | "improve" | "rereview";
+  phase?: "review" | "improve" | "rereview" | "poll";
+  evalId?: string;
   call?: number;
   consent?: boolean;
   review?: Review;
@@ -91,10 +102,10 @@ export async function POST(req: Request) {
 
   const call = targetCall(Number(body.call));
   if (!call) return NextResponse.json({ error: "Unknown call. Use 1 or 2." }, { status: 400 });
-  if (body.phase !== "review" && body.phase !== "improve" && body.phase !== "rereview") {
+  if (body.phase !== "review" && body.phase !== "improve" && body.phase !== "rereview" && body.phase !== "poll") {
     return NextResponse.json({ error: "Unknown phase." }, { status: 400 });
   }
-  if (body.phase !== "improve" && body.consent !== true) {
+  if (body.phase !== "improve" && body.phase !== "poll" && body.consent !== true) {
     return NextResponse.json(
       { error: "Consent needed: Reppo evaluations are public and panel-scored. Do not send private data." },
       { status: 400 },
@@ -102,6 +113,18 @@ export async function POST(req: Request) {
   }
 
   const ip = (req.headers.get("x-forwarded-for") ?? "unknown").split(",")[0].trim();
+
+  // Poll only reads an evaluation that already exists. It never submits, so it never spends credits.
+  if (body.phase === "poll") {
+    const id = String(body.evalId ?? "");
+    if (!/^[A-Za-z0-9_-]{6,80}$/.test(id) || !pollOk(ip)) return NextResponse.json({ error: "Bad poll request." }, { status: 400 });
+    const review = fromOutcome(await pollEval(id, 40_000));
+    const before = body.review;
+    const imp = body.improvement;
+    const changed = before && imp?.revised && review.status === "completed" ? whatChanged(before, imp, review) : undefined;
+    return NextResponse.json({ review, changed });
+  }
+
   if (!ipOk(ip)) return NextResponse.json({ error: "Too many requests. Try again later." }, { status: 429 });
 
   rollDay();

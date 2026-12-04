@@ -125,14 +125,29 @@ export async function submitAndPoll(input: string, pollMs: number): Promise<Poll
     const evalId = created.id;
     if (!evalId) return { kind: "no-id" };
 
-    const deadline = Date.now() + pollMs;
-    while (Date.now() < deadline) {
-      await new Promise((r) => setTimeout(r, 4_000));
+    return await pollEval(evalId, pollMs);
+  } catch (e) {
+    console.error("Reppo evaluate failed", e);
+    return { kind: "thrown", message: e instanceof Error ? e.message : "Reppo evaluate failed" };
+  }
+}
+
+/** Read an existing Reppo evaluation until it finishes or `pollMs` runs out. Never submits, so it never charges. */
+export async function pollEval(evalId: string, pollMs: number): Promise<PollOutcome> {
+  const key = process.env.REPPO_API_KEY?.trim();
+  if (!key) throw new Error("pollEval called without REPPO_API_KEY");
+  const deadline = Date.now() + pollMs;
+  try {
+    for (;;) {
       const read = await fetch(`${BASE}/agents/evals/${encodeURIComponent(evalId)}`, {
         headers: { Authorization: `Bearer ${key}` },
         signal: AbortSignal.timeout(15_000),
       });
-      if (!read.ok) continue;
+      if (!read.ok) {
+        if (Date.now() + 4_000 > deadline) break;
+        await new Promise((r) => setTimeout(r, 4_000));
+        continue;
+      }
       const body = (await read.json()) as {
         status?: string;
         error?: unknown;
@@ -183,12 +198,15 @@ export async function submitAndPoll(input: string, pollMs: number): Promise<Poll
           },
         };
       }
-    }
 
+      if (Date.now() + 4_000 > deadline) break;
+      await new Promise((r) => setTimeout(r, 4_000));
+
+    }
     return { kind: "pending", evalId };
   } catch (e) {
-    console.error("Reppo evaluate failed", e);
-    return { kind: "thrown", message: e instanceof Error ? e.message : "Reppo evaluate failed" };
+    console.error("Reppo poll failed", e);
+    return { kind: "thrown", message: e instanceof Error ? e.message : "Reppo poll failed" };
   }
 }
 
