@@ -47,7 +47,3 @@ One live run on the BTC excerpt: Reppo scored the revision 86 / 100 (accept, med
 - The review loop uses data already paid for; follow-up purchases are proposals.
 - Otto AI's reports are Otto's claims, not verified by Centiv. A Reppo verdict is feedback, not proof.
 - The 4 Dec run's topics were chosen by a separate agent, not by the plan graph.
-
-## Disclosure
-
-I hold a Kite affiliate badge, which is open to anyone who joins. I have no other affiliation with Kite, OpenServ or Reppo.
