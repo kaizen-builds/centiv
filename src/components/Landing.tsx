@@ -97,14 +97,14 @@ export default function Landing() {
                 className="rise text-[52px] leading-[0.92] text-espresso sm:text-[84px] lg:text-[104px]"
                 style={{ animationDelay: "60ms" }}
               >
-                Research that pays in cents and fixes itself.
+                Research that pays in cents, and can stop.
               </h1>
               <p className="rise mt-7 max-w-[480px] text-[18px] leading-[1.5] text-espresso/85" style={{ animationDelay: "160ms" }}>
-                Centiv buys data inside a cap you approve. Reppo reviews it. A graph answers the critique from what was already paid for.
+                Centiv buys data one call at a time, inside a spending cap you approve with Kite Passport. When a call would break the cap, Kite refuses it and no money moves.
               </p>
               <div className="rise mt-9" style={{ animationDelay: "240ms" }}>
-                <a href="#try" className={primary}>
-                  Try the loop
+                <a href="#proof" className={primary}>
+                  See the receipts
                 </a>
               </div>
             </div>
@@ -114,30 +114,14 @@ export default function Landing() {
           </div>
         </section>
 
-        <section id="try" className="scroll-mt-20 bg-paper" aria-labelledby="try-title">
-          <div className={`${shell} ${chapter}`}>
-            <Reveal className="max-w-[640px]">
-              <h2 id="try-title" className="text-[40px] leading-[0.98] text-bone md:text-[60px]">
-                Run the loop on the BTC data.
-              </h2>
-              <p className="mt-5 text-[16px] leading-[1.65] text-mute">
-                Pick one of the two excerpts Centiv paid for. Reppo reviews it live, a graph answers the critique from the same excerpt, and Reppo scores the revision. Nothing here spends money.
-              </p>
-            </Reveal>
-            <Reveal delay={60} className="mt-10">
-              <ReviewLoop />
-            </Reveal>
-          </div>
-        </section>
-
-        <section id="proof" className="scroll-mt-20 border-t border-[rgba(196,148,100,0.25)]" aria-labelledby="proof-title">
+        <section id="proof" className="scroll-mt-20" aria-labelledby="proof-title">
           <div className={`${shell} ${chapter}`}>
             <Reveal className="max-w-[640px]">
               <h2 id="proof-title" className="text-[40px] leading-[0.98] text-bone md:text-[60px]">
-                Two paid. One refused.
+                Two paid. One refused by Kite.
               </h2>
               <p className="mt-5 text-[16px] leading-[1.65] text-mute">
-                Two payments of 0.001 USDC settled on Base, each checked on Basescan. A $0.002 Kite Passport session refused the third call. No money moved on it.
+                Two payments of 0.001 USDC settled on Base, each checked on Basescan. A $0.002 Kite Passport session refused the third call with session_total_exceeded. No money moved on it.
               </p>
             </Reveal>
             <FreshRun />
@@ -145,6 +129,22 @@ export default function Landing() {
               <p className="text-[14px] leading-[1.65] text-mute">
                 A separate agent chose the topics in this run, not the Centiv planning graph. The text above is Otto AI’s report as relayed to us, trimmed. These are Otto’s claims, not verified facts. A Reppo score is feedback, not proof.
               </p>
+            </Reveal>
+          </div>
+        </section>
+
+        <section id="try" className="scroll-mt-20 border-t border-[rgba(196,148,100,0.25)] bg-paper" aria-labelledby="try-title">
+          <div className={`${shell} ${chapter}`}>
+            <Reveal className="max-w-[640px]">
+              <h2 id="try-title" className="text-[40px] leading-[0.98] text-bone md:text-[60px]">
+                After it pays, it checks its work.
+              </h2>
+              <p className="mt-5 text-[16px] leading-[1.65] text-mute">
+                Reppo reviews what Centiv bought. A graph answers the critique using only that data, and Reppo scores the revision. Nothing here spends money.
+              </p>
+            </Reveal>
+            <Reveal delay={60} className="mt-10">
+              <ReviewLoop />
             </Reveal>
           </div>
         </section>
