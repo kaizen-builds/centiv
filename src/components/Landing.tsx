@@ -1,12 +1,11 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Suspense } from "react";
-import AskPreview from "./AskPreview";
 import Faq from "./Faq";
 import { CentivWordmark } from "./Logo";
 import { RealVsSimulated, RealVsSimulatedFallback } from "./RealVsSimulated";
 import Reveal from "./Reveal";
-import RunTerminal from "./RunTerminal";
+import ReviewLoop from "./ReviewLoop";
 import { GITHUB_REPO, GitHubMark } from "./StatusStrip";
 import StatusPill, { StatusPillFallback } from "./StatusPill";
 import { ProvenanceBadge } from "./ui";
@@ -24,32 +23,6 @@ const primary = "pill pill-cent h-12 px-7 text-[15px]";
 const outline = "pill pill-outline h-12 px-7 text-[15px]";
 const shell = "mx-auto max-w-[1280px] px-4 sm:px-6 md:px-8";
 const chapter = "px-4 py-24 sm:px-6 md:px-8 md:py-36";
-
-function StepIcon({ kind }: { kind: "cap" | "weigh" | "pay" }) {
-  const c = { stroke: "currentColor", strokeWidth: 1.25, fill: "none", strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
-  return (
-    <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">
-      {kind === "cap" && (
-        <>
-          <circle cx="12" cy="12" r="8" {...c} />
-          <path d="M12 4v8l5.5 5.5" {...c} />
-        </>
-      )}
-      {kind === "weigh" && (
-        <>
-          <path d="M12 4v16M7 20h10M4 8h16" {...c} />
-          <path d="M4 8l-2 6a3 3 0 0 0 4 0zM20 8l-2 6a3 3 0 0 0 4 0z" {...c} />
-        </>
-      )}
-      {kind === "pay" && (
-        <>
-          <rect x="3" y="6" width="18" height="12" rx="2.5" {...c} />
-          <circle cx="12" cy="12" r="2.5" {...c} />
-        </>
-      )}
-    </svg>
-  );
-}
 
 function SectionHead({
   label,
@@ -88,60 +61,77 @@ function SectionHead({
   );
 }
 
-const steps: { k: "cap" | "weigh" | "pay"; t: string; s: string }[] = [
+type Who = "Code" | "Reppo" | "Agent" | "Decision";
+
+const loop: { t: string; s: string; who: Who }[] = [
   {
-    k: "cap",
-    t: "You set the cap",
-    s: "Approve a Kite Passport session with your passkey: a limit per call, a total, and a time window. Centiv can only spend inside it.",
+    t: "Pay inside the cap",
+    s: "Kite Passport holds the limit you approved with a passkey. Each x402 call is paid in USDC, or refused when it would break the cap. No money moves on a refusal.",
+    who: "Code",
   },
   {
-    k: "weigh",
-    t: "It weighs each call",
-    s: "SERV Reasoning weighs each call before payment: is the data worth what’s left? Then it buys, skips or declines.",
+    t: "Get judged",
+    s: "Reppo reviews what was bought, using independent evaluators. You get a score, a confidence level, and the reasons it was marked down.",
+    who: "Reppo",
   },
   {
-    k: "pay",
-    t: "It pays, or it stops",
-    s: "Inside the cap, the payment goes through. Over it, Kite Passport refuses and no money moves. After a payment, Reppo may score what was bought, as a quality record. That score does not decide later calls, and it does not block or undo a payment.",
+    t: "Answer back",
+    s: "Centiv answers each critique from the data it already paid for. If a critique needs data it lacks, it says so and names the next call to buy. It never invents a claim.",
+    who: "Agent",
+  },
+  {
+    t: "Show what changed",
+    s: "Code counts the difference: critiques addressed, follow-ups needed, confidence before and after. A code check drops any figure the paid data does not hold.",
+    who: "Code",
   },
 ];
+
+const graphs: { name: string; job: string; nodes: { n: string; k: Who }[] }[] = [
+  {
+    name: "plan",
+    job: "Pick the call",
+    nodes: [
+      { n: "Choose a short Otto topic", k: "Agent" },
+      { n: "Buy, skip or decline", k: "Decision" },
+    ],
+  },
+  {
+    name: "spend",
+    job: "Pay or stop",
+    nodes: [
+      { n: "x402 quote", k: "Code" },
+      { n: "Kite Passport cap check", k: "Code" },
+      { n: "Receipt and audit row", k: "Code" },
+    ],
+  },
+  {
+    name: "review",
+    job: "Judge and improve",
+    nodes: [
+      { n: "Turn Reppo scores into critiques", k: "Code" },
+      { n: "Answer each critique", k: "Agent" },
+      { n: "Figure check against the source", k: "Code" },
+      { n: "Count what changed", k: "Code" },
+    ],
+  },
+];
+
+const whoStyle: Record<Who, string> = {
+  Code: "border-[var(--line-strong)] bg-white text-mute",
+  Decision: "border-cent/35 bg-cent/[0.08] text-cent",
+  Agent: "border-pass/40 bg-pass/10 text-pass",
+  Reppo: "border-hold/45 bg-hold/10 text-hold",
+};
+
+function WhoChip({ k }: { k: Who }) {
+  return <span className={`num inline-flex rounded-full border px-2.5 py-[3px] text-[11px] ${whoStyle[k]}`}>{k}</span>;
+}
 
 const partners: { name: string; role: string; href: string }[] = [
-  {
-    name: "Kite Passport",
-    role: "The cap you approve with a passkey.",
-    href: "https://docs.gokite.ai/passport",
-  },
-  {
-    name: "SERV Reasoning",
-    role: "Weighs each call before payment.",
-    href: "https://docs.openserv.ai/serv-reasoning/api",
-  },
-  {
-    name: "Reppo",
-    role: "A quality record of what was bought.",
-    href: "https://eval.reppo.xyz/agents.md",
-  },
-  {
-    name: "Otto AI",
-    role: "The news feed the recorded run paid.",
-    href: "https://x402.ottoai.services/filtered-news?topic=ethereum%20etf",
-  },
-];
-
-const audiences: { t: string; s: string }[] = [
-  {
-    t: "Analysts and researchers",
-    s: "You want data-backed answers, but not an agent that buys every dataset it finds.",
-  },
-  {
-    t: "Agent builders",
-    s: "Your agent needs to pay for APIs, with a cap it can’t override, enforced outside your own code.",
-  },
-  {
-    t: "Teams",
-    s: "You want a research budget with a record: the reason, the amount, and what was left.",
-  },
+  { name: "Kite Passport", role: "The cap you approve with a passkey.", href: "https://docs.gokite.ai/passport" },
+  { name: "SERV Reasoning", role: "Picks topics and weighs each call.", href: "https://docs.openserv.ai/serv-reasoning/api" },
+  { name: "Reppo", role: "Independent review of what was bought.", href: "https://eval.reppo.xyz/agents.md" },
+  { name: "Otto AI", role: "The news feed the recorded run paid.", href: "https://x402.ottoai.services/filtered-news?topic=ethereum%20etf" },
 ];
 
 const DEMO_VIDEO_URL = "";
@@ -159,41 +149,47 @@ const resources: { label: string; href: string; external?: boolean; note: string
 ];
 
 const nav: [string, string][] = [
-  ["#thesis", "How it works"],
-  ["#who", "Who it’s for"],
+  ["#how", "The loop"],
+  ["#graphs", "Graphs"],
+  ["#try", "Try it"],
   ["#verified-run", "Proof"],
-  ["#ask", "Ask"],
   ["#faq", "FAQ"],
 ];
 
-function PasskeyCard() {
-  const caps = VERIFIED_RUN.passport.caps;
-  const scope = VERIFIED_RUN.passport.scope;
+/** The real Reppo scores from the 12 Nov run: the evidence the v2 loop starts from. */
+function HeroEvidence() {
+  const refused = declinedCall?.error_code ?? "session_total_exceeded";
   return (
-    <aside className="passkey-card w-full max-w-[360px] p-6 text-left" aria-label="Kite Passport session approved for the recorded run">
-      <p className="num text-[11px] uppercase tracking-[0.14em] text-cent">Kite Passport</p>
-      <h3 className="mt-3 text-[22px] font-medium tracking-[-0.03em] text-bone">Approve with your passkey</h3>
-      <dl className="mt-5 space-y-2.5 text-[14px]">
-        <div className="flex items-baseline justify-between gap-4">
-          <dt className="text-dim">Per call</dt>
-          <dd className="fig text-bone">${caps.max_amount_per_tx}</dd>
-        </div>
-        <div className="flex items-baseline justify-between gap-4">
-          <dt className="text-dim">Total</dt>
-          <dd className="fig text-bone">${caps.max_total_amount}</dd>
-        </div>
-        <div className="flex items-baseline justify-between gap-4">
-          <dt className="text-dim">Scope</dt>
-          <dd className="num text-right text-[12.5px] text-bone">
-            {scope.host}
-            {scope.path_prefix}
-          </dd>
-        </div>
-      </dl>
-      <p className="mt-5 text-[12.5px] leading-[1.55] text-dim">
-        These are the caps from the recorded run, already approved. This card does not spend anything.
-      </p>
-    </aside>
+    <figure className="term" aria-label="Recorded Reppo reviews of the two paid calls, and the refused third call">
+      <figcaption className="term-bar">
+        <span className="truncate">Recorded run · 12 Nov 2026, 19:38 WAT</span>
+        <span className="shrink-0">Replay</span>
+      </figcaption>
+      <div className="term-body">
+        <p className="term-q">“{VERIFIED_RUN.question}”</p>
+        <ol className="mt-4 space-y-4">
+          {paidCalls.map((c) => (
+            <li key={c.tx_hash}>
+              <p className="term-pay">
+                Call {c.n} · “{c.topic}” · paid {Number(c.price_usdc).toFixed(3)} USDC
+              </p>
+              {c.reppo && (
+                <p className="term-reppo mt-1">
+                  Reppo {c.reppo.score100}/100 · {c.reppo.decision} · {c.reppo.route} · {c.reppo.confidence} confidence
+                </p>
+              )}
+              {c.reppo?.note && <p className="term-note mt-1" style={{ paddingLeft: 0 }}>{c.reppo.note.replace(/ Reppo scored the excerpt after payment and did not undo it\.$/, "")}</p>}
+            </li>
+          ))}
+          {declinedCall && (
+            <li className="term-refuse">
+              Call {declinedCall.n} · Kite Passport refused · {refused} · no money moved
+            </li>
+          )}
+        </ol>
+        <p className="term-foot">v2 starts here: answer these critiques from the data already bought.</p>
+      </div>
+    </figure>
   );
 }
 
@@ -209,7 +205,7 @@ export default function Landing() {
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-white focus:px-4 focus:py-2">
         Skip to content
       </a>
-      <header className="fixed inset-x-0 top-0 z-40 border-b border-[rgba(196, 148, 100,0.18)] bg-[rgba(255,249,240,0.88)] backdrop-blur-sm">
+      <header className="fixed inset-x-0 top-0 z-40 border-b border-[rgba(196,148,100,0.18)] bg-[rgba(255,249,240,0.88)] backdrop-blur-sm">
         <div className={`flex h-[64px] items-center justify-between gap-3 ${shell}`}>
           <Link href="/" aria-label="Centiv home" className="shrink-0 rounded-lg">
             <CentivWordmark size={22} />
@@ -226,68 +222,59 @@ export default function Landing() {
               <StatusPill className="mr-1 hidden md:inline-flex" />
             </Suspense>
             <Link href="/app?demo=1" className="pill pill-cent h-11 px-5 text-[14px]">
-              Replay the run
+              Replay payments
             </Link>
           </div>
         </div>
       </header>
 
       <main id="main" className="pt-[64px]">
-        {/* 1. Split hero + product log, then 2. partner strip — one opening rhythm */}
+        {/* 1. Hero: the claim, and the real evidence it starts from */}
         <section id="hero" className="relative" aria-labelledby="landing-title">
-          <div className={`grid items-center gap-10 pb-12 pt-10 sm:gap-12 md:pb-14 md:pt-14 lg:grid-cols-2 lg:gap-16 lg:pt-16 ${shell}`}>
-            <div className="max-w-[600px]">
+          <div className={`grid items-center gap-10 pb-14 pt-10 sm:gap-12 md:pb-20 md:pt-14 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:gap-14 lg:pt-16 ${shell}`}>
+            <div className="max-w-[640px]">
               <p className="eyebrow rise text-cent" style={{ animationDelay: "40ms" }}>
-                A research agent with a cap
+                Centiv v2 · SERV Hackathon 02 Expansion Round
               </p>
               <h1
                 id="landing-title"
-                className="rise mt-5 text-[44px] font-normal leading-[0.98] tracking-[-0.05em] text-bone sm:text-[60px] lg:text-[72px]"
+                className="rise mt-5 text-[42px] font-normal leading-[0.98] tracking-[-0.05em] text-bone sm:text-[58px] lg:text-[68px]"
                 style={{ animationDelay: "90ms" }}
               >
-                Research that pays in cents, and <span className="serif-em whitespace-nowrap">can stop.</span>
+                Research that pays in cents, gets <span className="serif-em">judged,</span> and fixes itself.
               </h1>
-              <p className="rise mt-6 max-w-[480px] text-pretty text-[17px] leading-[1.55] text-mute" style={{ animationDelay: "180ms" }}>
-                You approve a spending cap with Kite Passport. Centiv buys data one call at a time, only when it’s worth what’s left.
-              </p>
-              <p className="rise mt-5 max-w-[520px] text-[15px] leading-[1.6] text-mute" style={{ animationDelay: "220ms" }}>
-                Kite Passport sets the cap. SERV decides whether a call is worth it. Reppo scores what you bought.
+              <p className="rise mt-6 max-w-[520px] text-pretty text-[17px] leading-[1.55] text-mute" style={{ animationDelay: "180ms" }}>
+                Centiv buys data one call at a time, inside a cap you approve with Kite Passport. Reppo reviews what it bought. Centiv answers the critique using only what it already paid for, and says what it still can’t know.
               </p>
               <div className="rise mt-9 flex flex-wrap items-center gap-3" style={{ animationDelay: "270ms" }}>
-                <Link href="/app?demo=1" className={primary}>
-                  Replay the recorded run
-                </Link>
+                <a href="#try" className={primary}>
+                  Try the review loop
+                </a>
                 <a href="#verified-run" className={outline}>
                   See the receipts
                 </a>
               </div>
-              <p className="rise mt-5 text-[13px] leading-[1.55] text-dim" style={{ animationDelay: "330ms" }}>
-                The demo replays the recorded 12 Nov 19:38 WAT run. No money moves.
-              </p>
-              <p className="rise mt-1.5 text-[13px] leading-[1.55]" style={{ animationDelay: "360ms" }}>
+              <p className="rise mt-5 max-w-[460px] text-[13px] leading-[1.55] text-dim" style={{ animationDelay: "330ms" }}>
+                The scores on the right are real, from a run on Base. This page never spends.{" "}
                 <a href="#real" className="font-medium text-cent underline decoration-cent/30 underline-offset-[3px] hover:decoration-cent">
                   What’s real, and what’s simulated
                 </a>
               </p>
             </div>
             <div className="rise min-w-0" style={{ animationDelay: "220ms" }}>
-              <RunTerminal />
+              <HeroEvidence />
             </div>
           </div>
         </section>
 
-        <section id="built" aria-label="Built with" className="border-y border-[rgba(196, 148, 100,0.25)]">
-          <div className={`${shell} py-12 md:py-16`}>
-            <p className="eyebrow text-center text-dim">
-              Built with Kite Passport, SERV Reasoning, Reppo and Otto AI
-            </p>
-            <ul className="mt-10 grid grid-cols-2 gap-x-8 gap-y-10 sm:grid-cols-4 sm:gap-12">
+        <section id="built" aria-label="Built with" className="border-y border-[rgba(196,148,100,0.25)]">
+          <div className={`${shell} py-10 md:py-14`}>
+            <p className="eyebrow text-center text-dim">Built with Kite Passport, OpenServ SERV Reasoning and Graph Sharding, Reppo and Otto AI</p>
+            <ul className="mt-8 grid grid-cols-2 gap-x-8 gap-y-8 sm:grid-cols-4 sm:gap-12">
               {partners.map((b) => (
                 <li key={b.name} className="text-center sm:text-left">
                   <a href={b.href} target="_blank" rel="noopener noreferrer" className="group block">
-                    <p className="text-[18px] font-medium tracking-[-0.03em] text-bone transition group-hover:text-cent md:text-[20px]">
-                      {b.name}
-                    </p>
+                    <p className="text-[18px] font-medium tracking-[-0.03em] text-bone transition group-hover:text-cent md:text-[20px]">{b.name}</p>
                     <p className="mt-1.5 text-[13px] leading-[1.45] text-mute">{b.role}</p>
                   </a>
                 </li>
@@ -296,88 +283,75 @@ export default function Landing() {
           </div>
         </section>
 
-        {/* 3. Typographic thesis chapter — large type, leftover space, one artefact */}
-        <section id="thesis" className="scroll-mt-20" aria-labelledby="thesis-title">
+        {/* 2. The loop */}
+        <section id="how" className="scroll-mt-20" aria-labelledby="how-title">
           <div className={`${shell} ${chapter}`}>
-            <Reveal>
-              <p className="eyebrow text-cent">How it works</p>
-              <h2
-                id="thesis-title"
-                className="mt-5 max-w-[14ch] text-[44px] font-normal leading-[1.02] tracking-[-0.05em] text-bone md:text-[64px] lg:text-[72px]"
-              >
-                Set a cap. Buy only what’s <span className="serif-em">worth it.</span>
-              </h2>
-              <p className="mt-7 max-w-[520px] text-[17px] leading-[1.6] text-mute">
-                You approve a spending cap with a passkey. SERV Reasoning weighs each call before payment. Kite Passport lets it through inside the cap, and refuses anything over it. After a payment, Reppo may score what was bought, as a quality record — Centiv does not use that score to decide later calls, and it does not block or undo the payment.
-              </p>
-              <p className="mt-5 max-w-[520px] text-[16px] leading-[1.6] text-mute">
-                x402 is a web standard: an API replies “payment required” with a price, and the agent pays that amount in USDC, one call at a time.
-              </p>
-            </Reveal>
-            <Reveal delay={160} className="mt-20 md:mt-28">
-              <PasskeyCard />
-            </Reveal>
-          </div>
-        </section>
-
-        {/* 4. Use-case cards */}
-        <section id="who" className="scroll-mt-20 border-t border-[rgba(196, 148, 100,0.25)]" aria-labelledby="who-title">
-          <div className={`${shell} ${chapter}`}>
-            <SectionHead split label="Who it’s for" id="who-title" title={<>Built for people who give agents a <span className="serif-em">budget.</span></>}>
-              <p>A cap that sits outside the agent’s own code, so research can pay for data without spending past what you approved.</p>
-            </SectionHead>
-            <ul className="mt-14 grid gap-5 md:grid-cols-3 md:gap-6">
-              {audiences.map((a, i) => (
-                <Reveal as="li" key={a.t} delay={i * 80} className="card-gold flex flex-col p-7 md:min-h-[260px] md:p-8">
-                  <h3 className="text-[22px] font-medium tracking-[-0.03em] text-bone">{a.t}</h3>
-                  <p className="mt-4 flex-1 text-[15.5px] leading-[1.65] text-mute">{a.s}</p>
-                </Reveal>
-              ))}
-            </ul>
-          </div>
-        </section>
-
-        {/* 5. Three steps — the session log lives once, collapsed, in the receipts */}
-        <section id="how" className="scroll-mt-20 border-t border-[rgba(196, 148, 100,0.25)]" aria-labelledby="how-title">
-          <div className={`${shell} ${chapter}`}>
-            <SectionHead split label="The steps" id="how-title" title={<>It weighs, pays, or <span className="serif-em">stops.</span></>}>
+            <SectionHead split label="The loop" id="how-title" title={<>Spend, get judged, <span className="serif-em">answer back.</span></>}>
               <p>
-                A short recorded log is in the hero. The full 12 Nov 2026, 19:38 WAT receipts — topics, payments, Basescan links, Reppo scores and the Kite Passport refusal — are in one place below, collapsed.
+                A spending agent that only trusts itself has no way to improve. Centiv hands its work to an independent reviewer, then has to answer what the reviewer found.
               </p>
             </SectionHead>
-            <ul className="mt-14 grid gap-5 md:grid-cols-3 md:gap-6">
-              {steps.map((s, i) => (
-                <Reveal as="li" key={s.t} delay={i * 80} className="card-gold flex flex-col p-7 md:min-h-[240px] md:p-8">
+            <ol className="mt-14 grid gap-5 md:grid-cols-2 lg:grid-cols-4 md:gap-6">
+              {loop.map((l, i) => (
+                <Reveal as="li" key={l.t} delay={i * 80} className="card-gold flex flex-col p-7">
                   <div className="flex items-center justify-between">
-                    <span className="grid h-10 w-10 place-items-center rounded-full border border-[rgba(180, 73, 26,0.45)] bg-white text-cent">
-                      <StepIcon kind={s.k} />
-                    </span>
                     <span className="num text-[12px] text-dim">0{i + 1}</span>
+                    <WhoChip k={l.who} />
                   </div>
-                  <h3 className="mt-5 text-[22px] font-medium tracking-[-0.03em] text-bone">{s.t}</h3>
-                  <p className="mt-3 flex-1 text-[15px] leading-[1.65] text-mute">{s.s}</p>
+                  <h3 className="mt-6 text-[22px] font-medium tracking-[-0.03em] text-bone">{l.t}</h3>
+                  <p className="mt-3 flex-1 text-[15px] leading-[1.65] text-mute">{l.s}</p>
+                </Reveal>
+              ))}
+            </ol>
+          </div>
+        </section>
+
+        {/* 3. Graph Sharding */}
+        <section id="graphs" className="scroll-mt-20 border-t border-[rgba(196,148,100,0.25)]" aria-labelledby="graphs-title">
+          <div className={`${shell} ${chapter}`}>
+            <SectionHead split label="Graph Sharding" id="graphs-title" title={<>Three graphs. Each step uses the <span className="serif-em">right tool.</span></>}>
+              <p>
+                Code does the deterministic work. Decisions make fixed-choice calls. Agents only write text. Each graph is called like a model on SERV Reasoning, and every run says whether it ran in a graph or as a direct call.
+              </p>
+            </SectionHead>
+            <ul className="mt-14 grid gap-5 lg:grid-cols-3 lg:gap-6">
+              {graphs.map((g, i) => (
+                <Reveal as="li" key={g.name} delay={i * 80} className="card-gold p-7">
+                  <p className="num text-[12px] text-cent">centiv-{g.name}</p>
+                  <h3 className="mt-2 text-[22px] font-medium tracking-[-0.03em] text-bone">{g.job}</h3>
+                  <ol className="mt-5 space-y-2.5">
+                    {g.nodes.map((n, j) => (
+                      <li key={n.n} className="flex items-center justify-between gap-3 rounded-[12px] border border-[var(--line-strong)] bg-white px-3.5 py-2.5 text-[14px] text-bone">
+                        <span className="flex items-center gap-2.5">
+                          <span className="num text-[11px] text-dim">{j + 1}</span>
+                          {n.n}
+                        </span>
+                        <WhoChip k={n.k} />
+                      </li>
+                    ))}
+                  </ol>
                 </Reveal>
               ))}
             </ul>
           </div>
         </section>
 
-        {/* 6. Ask */}
-        <section id="ask" className="scroll-mt-20 border-t border-[rgba(196, 148, 100,0.25)]" aria-labelledby="ask-title">
-          <div className={`mx-auto max-w-[800px] ${chapter}`}>
-            <SectionHead label="Ask a question" id="ask-title" title={<>Type the full question. A short topic is <span className="serif-em">picked</span> for each call.</>}>
+        {/* 4. Try it */}
+        <section id="try" className="scroll-mt-20 border-t border-[rgba(196,148,100,0.25)]" aria-labelledby="try-title">
+          <div className={`${shell} ${chapter}`}>
+            <SectionHead label="Try the loop" id="try-title" title={<>Read the review. Then watch it <span className="serif-em">answer.</span></>}>
               <p>
-                Otto’s news feed takes one or two words, not a sentence. You write the question; SERV picks a short topic for each call. In the recorded run SERV chose “eth etf”, then “crypto flows”, then “fund flows”.
+                These are Reppo’s real scores for the two excerpts Centiv paid for. Revise one from the data it already holds, and have Reppo re-score the result. Nothing here spends money.
               </p>
             </SectionHead>
-            <Reveal delay={80}>
-              <AskPreview />
+            <Reveal delay={60} className="mt-12">
+              <ReviewLoop />
             </Reveal>
           </div>
         </section>
 
         {/* 7. Proof + 8. stats */}
-        <section id="verified-run" className="scroll-mt-20 border-t border-[rgba(196, 148, 100,0.25)]" aria-labelledby="proof-title">
+        <section id="verified-run" className="scroll-mt-20 border-t border-[rgba(196,148,100,0.25)]" aria-labelledby="proof-title">
           <div className={`${shell} ${chapter}`}>
             <SectionHead label="The receipts" id="proof-title" title={<>Two paid. Call 3 <span className="serif-em">refused.</span></>}>
               <p>
@@ -412,7 +386,7 @@ export default function Landing() {
         </section>
 
         {/* 9. Honest labels */}
-        <section id="real" className="scroll-mt-20 border-t border-[rgba(196, 148, 100,0.25)]" aria-labelledby="real-title">
+        <section id="real" className="scroll-mt-20 border-t border-[rgba(196,148,100,0.25)]" aria-labelledby="real-title">
           <div className={`${shell} ${chapter}`}>
             <SectionHead label="Honest labels" id="real-title" title={<>What’s real, and what’s <span className="serif-em">simulated</span></>}>
               <p>Every result on this site carries one of three labels.</p>
@@ -436,7 +410,7 @@ export default function Landing() {
           </div>
         </section>
 
-        <section id="faq" className="scroll-mt-20 border-t border-[rgba(196, 148, 100,0.25)]" aria-labelledby="faq-title">
+        <section id="faq" className="scroll-mt-20 border-t border-[rgba(196,148,100,0.25)]" aria-labelledby="faq-title">
           <div className={`grid items-start gap-12 lg:grid-cols-[minmax(0,0.72fr)_minmax(0,1.28fr)] lg:gap-24 ${shell} ${chapter}`}>
             <SectionHead label="FAQ" id="faq-title" title={<>Questions.</>}>
               <p>What’s real on this page, what the partners did, and how to run it yourself.</p>
@@ -446,7 +420,7 @@ export default function Landing() {
                 <Faq />
               </Reveal>
               <Reveal delay={140} className="mt-10">
-                <ul className="divide-y divide-[rgba(196, 148, 100,0.25)] overflow-hidden rounded-[18px] border border-[rgba(196, 148, 100,0.45)] bg-white">
+                <ul className="divide-y divide-[rgba(196,148,100,0.25)] overflow-hidden rounded-[18px] border border-[rgba(196,148,100,0.45)] bg-white">
                   {resources.map((r) => {
                     const inner = (
                       <>
@@ -484,22 +458,22 @@ export default function Landing() {
         </section>
 
         {/* 10. Closing CTA */}
-        <section id="cta" className="border-t border-[rgba(196, 148, 100,0.25)]" aria-labelledby="cta-title">
+        <section id="cta" className="border-t border-[rgba(196,148,100,0.25)]" aria-labelledby="cta-title">
           <div className={`text-center ${shell} ${chapter}`}>
             <Reveal>
               <p className="eyebrow text-cent">Try it</p>
               <h2 id="cta-title" className="mx-auto mt-5 max-w-[16ch] text-[44px] font-normal leading-[1.02] tracking-[-0.05em] text-bone md:text-[64px]">
-                Set a cap. See it <span className="serif-em">hold.</span>
+                Spend small. Get <span className="serif-em">checked.</span>
               </h2>
               <p className="mx-auto mt-6 max-w-[460px] text-[16px] leading-[1.65] text-mute">
-                The public demo replays the recorded 12 Nov 19:38 WAT run. No money moves. If you type a different question, you still see this recorded example — not a live answer.
+                The review loop runs on data Centiv already paid for. The payment replay shows the real 12 Nov run, step by step. No money moves on this site.
               </p>
               <div className="mt-10 flex flex-wrap items-center justify-center gap-3">
-                <Link href="/app?demo=1" className={primary}>
-                  Replay a recorded run
-                </Link>
-                <Link href="/app?ask=1" className={outline}>
-                  Type a question first
+                <a href="#try" className={primary}>
+                  Try the review loop
+                </a>
+                <Link href="/app?demo=1" className={outline}>
+                  Replay the payments
                 </Link>
               </div>
             </Reveal>
@@ -507,15 +481,15 @@ export default function Landing() {
         </section>
       </main>
 
-      <footer className="border-t border-[rgba(196, 148, 100,0.3)]">
+      <footer className="border-t border-[rgba(196,148,100,0.3)]">
         <div className={`grid gap-10 py-16 md:grid-cols-[minmax(0,1.3fr)_repeat(2,minmax(0,0.7fr))] ${shell}`}>
           <div>
             <CentivWordmark size={18} />
             <p className="mt-5 max-w-[360px] text-[13.5px] leading-[1.65] text-dim">
               The recorded run is a replay of real Base payments, with SERV Reasoning before each call. Reppo scores on the two that paid are a quality record — they do not decide later calls, and they do not block or undo a payment. The public demo replays that same run. No money moves.
             </p>
-            <p className="mt-3 text-[13px] text-mute">Built on Kite Passport · SERV Reasoning · x402 · Reppo</p>
-            <p className="mt-2 text-[13px] text-dim">SERV Hackathon 02 · Kite track</p>
+            <p className="mt-3 text-[13px] text-mute">Built on Kite Passport · SERV Reasoning and Graph Sharding · x402 · Reppo</p>
+            <p className="mt-2 text-[13px] text-dim">SERV Hackathon 02 · Expansion Round (Graph Sharding)</p>
           </div>
           <div>
             <p className="eyebrow text-dim">On this page</p>

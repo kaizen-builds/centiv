@@ -49,7 +49,7 @@ body {
 /* Ledger backdrop: faint horizontal rules (static CSS, also used by LedgerField) */
 .ledger-bg {
   background-color: var(--color-ink);
-  background-image: repeating-linear-gradient(to bottom, transparent 0 39px, rgba(180, 73, 26, 0.07) 39px 40px);
+  background-image: repeating-linear-gradient(to bottom, transparent 0 39px, rgba(180,73,26, 0.07) 39px 40px);
 }
 
 .num {
@@ -73,7 +73,7 @@ body {
   letter-spacing: -0.02em;
 }
 
-::selection { background: rgba(180, 73, 26, 0.18); }
+::selection { background: rgba(180,73,26, 0.18); }
 
 .eyebrow {
   font-family: var(--font-mono-ui), ui-monospace, monospace;
@@ -95,10 +95,10 @@ body {
 .card-gold {
   background-color: #fffaf5;
   background-image:
-    linear-gradient(rgba(196, 148, 100, 0.07) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(196, 148, 100, 0.07) 1px, transparent 1px);
+    linear-gradient(rgba(196,148,100, 0.07) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(196,148,100, 0.07) 1px, transparent 1px);
   background-size: 22px 22px;
-  border: 1px solid rgba(196, 148, 100, 0.32);
+  border: 1px solid rgba(196,148,100, 0.32);
   border-radius: 24px;
 }
 /* Pills */
@@ -115,8 +115,8 @@ body {
 .pill-sage {
   background: var(--color-sage);
   color: var(--color-bone);
-  border: 1px solid rgba(180, 73, 26, 0.18);
-  box-shadow: 0 1px 2px rgba(180, 73, 26, 0.04);
+  border: 1px solid rgba(180,73,26, 0.18);
+  box-shadow: 0 1px 2px rgba(180,73,26, 0.04);
 }
 .pill-sage:hover { background: var(--color-sage-hover); }
 .pill-outline {
@@ -161,7 +161,7 @@ body {
 .rise { animation: rise 700ms cubic-bezier(0.2, 0.7, 0.1, 1) both; }
 
 @keyframes rowIn {
-  0% { opacity: 0; background: rgba(180, 73, 26, 0.14); }
+  0% { opacity: 0; background: rgba(180,73,26, 0.14); }
   30% { opacity: 1; }
   100% { background: transparent; }
 }
@@ -189,8 +189,8 @@ body {
 .score-in { animation: scoreIn 500ms cubic-bezier(0.2, 0.9, 0.2, 1.2) both; }
 
 @keyframes pulseDot {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(180, 73, 26, 0.55); }
-  50% { box-shadow: 0 0 0 5px rgba(180, 73, 26, 0); }
+  0%, 100% { box-shadow: 0 0 0 0 rgba(180,73,26, 0.55); }
+  50% { box-shadow: 0 0 0 5px rgba(180,73,26, 0); }
 }
 .pulse-dot { animation: pulseDot 1.6s ease-in-out infinite; }
 
@@ -251,8 +251,8 @@ body {
   color: #fff9f0;
   border-radius: 16px;
   overflow: hidden;
-  border: 1px solid rgba(180, 73, 26, 0.45);
-  box-shadow: 0 28px 64px rgba(180, 73, 26, 0.18);
+  border: 1px solid rgba(180,73,26, 0.45);
+  box-shadow: 0 28px 64px rgba(180,73,26, 0.18);
 }
 .term-bar {
   display: flex;
@@ -341,40 +341,40 @@ body {
   background: #fffdfa;
   border: 1px solid rgba(18, 18, 18, 0.08);
   border-radius: 22px;
-  box-shadow: 0 18px 40px rgba(180, 73, 26, 0.08), 0 1px 0 rgba(255, 255, 255, 0.8) inset;
+  box-shadow: 0 18px 40px rgba(180,73,26, 0.08), 0 1px 0 rgba(255, 255, 255, 0.8) inset;
 }
 
 /* E2B-like feature grid: one framed board, hairline cells */
 .bento {
   display: grid;
-  border: 1px solid rgba(196, 148, 100, 0.45);
+  border: 1px solid rgba(196,148,100, 0.45);
   border-radius: 20px;
   overflow: hidden;
   background: #fffcf6;
 }
 .bento-cell {
   padding: 22px 22px 24px;
-  border-top: 1px solid rgba(196, 148, 100, 0.28);
+  border-top: 1px solid rgba(196,148,100, 0.28);
 }
 .bento-cell:first-child { border-top: 0; }
 @media (min-width: 1024px) {
-  .bento-cell { border-top: 0; border-left: 1px solid rgba(196, 148, 100, 0.28); }
+  .bento-cell { border-top: 0; border-left: 1px solid rgba(196,148,100, 0.28); }
   .bento-cell:first-child { border-left: 0; }
-  .bento-cell:nth-child(n+3) { border-top: 1px solid rgba(196, 148, 100, 0.28); }
+  .bento-cell:nth-child(n+3) { border-top: 1px solid rgba(196,148,100, 0.28); }
 }
 .stat-grid {
   display: grid;
-  border-block: 1px solid rgba(196, 148, 100, 0.3);
+  border-block: 1px solid rgba(196,148,100, 0.3);
 }
 .stat-cell {
   padding: 28px 8px;
   text-align: center;
-  border-right: 1px solid rgba(196, 148, 100, 0.25);
+  border-right: 1px solid rgba(196,148,100, 0.25);
 }
 .stat-cell:last-child { border-right: 0; }
 @media (max-width: 767px) {
   .stat-cell:nth-child(2n) { border-right: 0; }
-  .stat-cell:nth-child(n+3) { border-top: 1px solid rgba(196, 148, 100, 0.25); }
+  .stat-cell:nth-child(n+3) { border-top: 1px solid rgba(196,148,100, 0.25); }
 }
 
 /* ---------- Session cap progress ---------- */
@@ -420,7 +420,7 @@ body {
 .cap-light .cap-head { color: var(--color-dim); }
 .cap-light .cap-head .fig { color: var(--color-bone); }
 .cap-light .cap-track { background: #FBE7DA; }
-.cap-light .cap-mark { background: rgba(180, 73, 26, 0.35); }
+.cap-light .cap-mark { background: rgba(180,73,26, 0.35); }
 .cap-light .cap-scale { color: var(--color-dim); }
 .cap-light .cap-blocked-label { color: var(--color-stop); }
 .cap-dark .cap-head { color: #c9b3c2; }

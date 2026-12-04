@@ -78,9 +78,14 @@ type ReppoResult = {
   route?: string;
   confidence?: string;
   reason: string;
+  /** Per-dimension scores, e.g. factual_accuracy. Straight from Reppo, never invented. */
+  rubric?: Record<string, number>;
+  evaluators?: { model: string; overall: number }[];
+  spread?: number;
+  checks?: { ok: boolean; check: string; detail: string }[];
 };
 
-type PollOutcome =
+export type PollOutcome =
   | { kind: "completed"; evalId: string; result: ReppoResult }
   | { kind: "failed"; evalId: string }
   | { kind: "pending"; evalId: string }
@@ -92,7 +97,7 @@ type PollOutcome =
  * Shared submit + poll. Callers decide how to surface a missing key or a failure.
  * Does not invent a score.
  */
-async function submitAndPoll(input: string, pollMs: number): Promise<PollOutcome> {
+export async function submitAndPoll(input: string, pollMs: number): Promise<PollOutcome> {
   const key = process.env.REPPO_API_KEY?.trim();
   if (!key) throw new Error("submitAndPoll called without REPPO_API_KEY");
 
@@ -138,6 +143,9 @@ async function submitAndPoll(input: string, pollMs: number): Promise<PollOutcome
           confidence?: string;
           route?: string;
           reason?: string;
+          rubric_scores?: Record<string, number>;
+          consensus?: { evaluators?: { model?: string; overall?: number }[]; score_spread?: number };
+          explain?: { confidence_checks?: { ok?: boolean; check?: string; detail?: string }[] };
         } | null;
       };
 
@@ -157,6 +165,16 @@ async function submitAndPoll(input: string, pollMs: number): Promise<PollOutcome
             route,
             confidence: body.result.confidence,
             reason: body.result.reason || `Reppo ${verdict} · confidence ${body.result.confidence ?? "n/a"}.`,
+            rubric: body.result.rubric_scores,
+            evaluators: (body.result.consensus?.evaluators ?? [])
+              .filter((e) => typeof e.overall === "number")
+              .map((e) => ({ model: String(e.model ?? "evaluator"), overall: e.overall as number })),
+            spread: body.result.consensus?.score_spread,
+            checks: (body.result.explain?.confidence_checks ?? []).map((c) => ({
+              ok: Boolean(c.ok),
+              check: String(c.check ?? ""),
+              detail: String(c.detail ?? ""),
+            })),
           },
         };
       }

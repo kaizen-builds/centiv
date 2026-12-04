@@ -7,6 +7,37 @@ const ext = { target: "_blank", rel: "noopener noreferrer" } as const;
 
 const items: { q: string; a: ReactNode }[] = [
   {
+    q: "What does Graph Sharding do in Centiv?",
+    a: (
+      <>
+        Centiv’s work is split into three OpenServ graphs: plan, spend and review. Code runs the deterministic steps
+        (quotes, cap checks, receipts, counting what changed), decisions make the fixed-choice calls, and agents only
+        write text. Each run says whether it ran in a graph or as a direct SERV call, so a missing graph is never
+        passed off as a working one.
+      </>
+    ),
+  },
+  {
+    q: "Does the review loop spend money?",
+    a: (
+      <>
+        No. It answers Reppo’s critique using only the excerpts Centiv already paid for. If a critique needs data that
+        Centiv does not hold, it proposes a short follow-up topic instead of guessing. Buying that follow-up is an
+        owner-only live step under a Kite Passport cap.
+      </>
+    ),
+  },
+  {
+    q: "Is a Reppo score proof that the facts are right?",
+    a: (
+      <>
+        No. It is independent feedback. In the recorded run Reppo scored the two paid excerpts 55 and 82, and the 82
+        came with low confidence because evaluators disagreed. The paid replies are Otto AI’s claims, which Centiv has
+        not verified.
+      </>
+    ),
+  },
+  {
     q: "Is the refusal really from Kite Passport?",
     a: (
       <>
@@ -64,7 +95,8 @@ const items: { q: string; a: ReactNode }[] = [
         The public demo is a replay of the recorded 12 Nov 19:38 WAT run, labelled “Replay of a real run · 12 Nov 19:38
         WAT · no money moves.” It walks through the same question, SERV topics, spend verdicts, recorded 0.001 USDC
         payments (with the real transaction links marked recorded) and the Kite Passport refusal. No money moves. If you
-        type a different question, the demo still replays this recorded example and says so. See{" "}
+        type a different question, the demo still replays this recorded example and says so. The review loop on the
+        landing page is the part that runs live when keys are set. See{" "}
         <a className={a} href="#real">
           What’s real
         </a>
@@ -88,7 +120,7 @@ const items: { q: string; a: ReactNode }[] = [
 
 export default function Faq() {
   return (
-    <ul className="divide-y divide-[rgba(196, 148, 100,0.25)] overflow-hidden rounded-[18px] border border-[rgba(196, 148, 100,0.45)] bg-white">
+    <ul className="divide-y divide-[rgba(196,148,100,0.25)] overflow-hidden rounded-[18px] border border-[rgba(196,148,100,0.45)] bg-white">
       {items.map((it, i) => (
         <li key={it.q}>
           <details className="group" open={i === 0}>

@@ -5,14 +5,14 @@
  */
 
 import { usdc, type Candidate, type Decision } from "@/lib/centiv";
-
-const BASE = process.env.SERV_BASE_URL?.trim() || "https://inference-api.openserv.ai/v1";
-const MODEL = process.env.SERV_MODEL?.trim() || "gpt-5.4-mini";
+import { chat, parseJson, type Via } from "./graphs";
 
 export type ServDecision = {
   decision: Decision;
   rationale: string;
   source: "serv" | "heuristic";
+  /** Which path ran: a Graph Sharding graph, or a direct SERV call. Absent on heuristic. */
+  via?: Via;
 };
 
 export type CapsMode = "enforce" | "informational";
@@ -96,63 +96,28 @@ export async function decideSpend(opts: {
         : "Enforce these limits in your decision.",
   });
 
-  try {
-    const res = await fetch(`${BASE}/chat/completions`, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${key}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        model: MODEL,
-        temperature: 0.2,
-        max_completion_tokens: 220,
-        messages: [
-          { role: "system", content: caps === "informational" ? SYSTEM_INFORMATIONAL : SYSTEM_ENFORCE },
-          { role: "user", content: user },
-        ],
-      }),
-      signal: AbortSignal.timeout(25_000),
-    });
+  const fallback = heuristic(opts.candidate, opts.remaining, opts.perTx, caps);
+  const out = await chat({
+    graph: "plan",
+    system: caps === "informational" ? SYSTEM_INFORMATIONAL : SYSTEM_ENFORCE,
+    user,
+    maxTokens: 220,
+  });
+  if (!out) return fallback;
+  const parsed = parseJson<{ decision?: string; rationale?: string }>(out.content);
+  if (!parsed) return fallback;
+  const decision = (["spend", "skip", "decline"] as Decision[]).includes(parsed.decision as Decision)
+    ? (parsed.decision as Decision)
+    : fallback.decision;
 
-    if (!res.ok) {
-      const err = await res.text().catch(() => "");
-      console.error("SERV Reasoning error", res.status, err.slice(0, 300));
-      return heuristic(opts.candidate, opts.remaining, opts.perTx, caps);
-    }
-
-    const data = (await res.json()) as {
-      choices?: { message?: { content?: string } }[];
-    };
-    const raw = data.choices?.[0]?.message?.content?.trim() ?? "";
-    const jsonMatch = raw.match(/\{[\s\S]*\}/);
-    if (!jsonMatch) return heuristic(opts.candidate, opts.remaining, opts.perTx, caps);
-    const parsed = JSON.parse(jsonMatch[0]) as { decision?: string; rationale?: string };
-    const fallback = heuristic(opts.candidate, opts.remaining, opts.perTx, caps);
-    const decision = (["spend", "skip", "decline"] as Decision[]).includes(parsed.decision as Decision)
-      ? (parsed.decision as Decision)
-      : fallback.decision;
-
-    // Hard safety only when caps are ours to enforce. Live mode leaves refusal to Kite Passport.
-    if (
-      caps === "enforce" &&
-      decision === "spend" &&
-      (opts.candidate.price > opts.perTx || opts.candidate.price > opts.remaining)
-    ) {
-      return {
-        decision: "decline",
-        rationale: parsed.rationale?.trim() || fallback.rationale,
-        source: "serv",
-      };
-    }
-
-    return {
-      decision,
-      rationale: (parsed.rationale || "").trim() || fallback.rationale,
-      source: "serv",
-    };
-  } catch (e) {
-    console.error("SERV Reasoning failed", e);
-    return heuristic(opts.candidate, opts.remaining, opts.perTx, caps);
+  // Hard safety only when caps are ours to enforce. Live mode leaves refusal to Kite Passport.
+  if (
+    caps === "enforce" &&
+    decision === "spend" &&
+    (opts.candidate.price > opts.perTx || opts.candidate.price > opts.remaining)
+  ) {
+    return { decision: "decline", rationale: parsed.rationale?.trim() || fallback.rationale, source: "serv", via: out.via };
   }
+
+  return { decision, rationale: (parsed.rationale || "").trim() || fallback.rationale, source: "serv", via: out.via };
 }

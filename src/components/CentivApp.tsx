@@ -372,11 +372,14 @@ export default function CentivApp() {
                 {l}
               </a>
             ))}
+            <Link href="/#try" className="whitespace-nowrap rounded-full bg-cent-fill px-3 py-1.5 text-white transition-colors hover:bg-cent-hover">
+              Review loop
+            </Link>
           </nav>
           <div className="flex shrink-0 items-center gap-2 sm:gap-3">
-            <a href="#verified-run" className="whitespace-nowrap rounded-full px-2 py-1.5 text-[13.5px] font-medium text-bone transition hover:bg-sage lg:hidden">
-              Verified run
-            </a>
+            <Link href="/#try" className="whitespace-nowrap rounded-full bg-cent-fill px-3 py-1.5 text-[13.5px] font-medium text-white transition hover:bg-cent-hover lg:hidden">
+              Review loop
+            </Link>
             <a
               href={GITHUB_REPO}
               target="_blank"
@@ -442,7 +445,7 @@ export default function CentivApp() {
             </a>
           </div>
           <p className="max-w-xl">
-            Built for SERV Hackathon 02 · Kite track. {modeLabel}.{" "}
+            Built for SERV Hackathon 02 · Expansion Round. {modeLabel}.{" "}
             {engineMode?.mode === "live" || engineMode?.mode === "hybrid"
               ? modeHint
               : "The public demo replays the recorded run. No money moves."}

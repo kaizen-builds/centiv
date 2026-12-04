@@ -5,6 +5,7 @@
 
 import { VERIFIED_RUN, declinedCall, paidCalls } from "@/lib/verified-run";
 import { liveGate } from "./live";
+import { graphStatus } from "./graphs";
 
 export type IntegrationFlags = {
   serv: boolean;
@@ -42,6 +43,8 @@ export function publicStatus() {
       reppo: flags.reppo ? "live" : "recorded",
       passport: "local-enforced",
       x402: flags.x402,
+      /** Which OpenServ Graph Sharding graphs are configured. Ids are never exposed. */
+      graphs: graphStatus(),
     },
     payments: {
       public: "replay",

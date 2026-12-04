@@ -4,15 +4,15 @@
  */
 
 import { extractTopicFallback, validTopic } from "@/lib/topic";
+import { chat, type Via } from "./graphs";
 
 export type TopicChoice = {
   topic: string;
   source: "serv" | "fallback";
   rationale: string;
+  /** Which path ran for a SERV topic: a Graph Sharding graph or a direct call. */
+  via?: Via;
 };
-
-const BASE = process.env.SERV_BASE_URL?.trim() || "https://inference-api.openserv.ai/v1";
-const MODEL = process.env.SERV_MODEL?.trim() || "gpt-5.4-mini";
 
 const SYSTEM = `You pick a short topic for Otto AI's filtered-news API from a research question, for THIS call only.
 Reply with ONLY compact JSON, no markdown:
@@ -80,41 +80,15 @@ export async function chooseOttoTopic(question: string, usedTopics: string[] = [
       : "Pick the most useful two-word topic for this question.",
   });
 
-  try {
-    const res = await fetch(`${BASE}/chat/completions`, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${key}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        model: MODEL,
-        temperature: 0.2,
-        max_completion_tokens: 160,
-        messages: [
-          { role: "system", content: SYSTEM },
-          { role: "user", content: user },
-        ],
-      }),
-      signal: AbortSignal.timeout(20_000),
-    });
-    if (!res.ok) {
-      const err = await res.text().catch(() => "");
-      console.error("SERV topic error", res.status, err.slice(0, 300));
-      return fallbackChoice();
-    }
-    const data = (await res.json()) as { choices?: { message?: { content?: string } }[] };
-    const content = data.choices?.[0]?.message?.content ?? "";
-    const topic = parseTopic(content);
-    if (!topic || used.has(topic.toLowerCase())) return fallbackChoice();
-    const rationale = parseRationale(content);
-    return {
-      topic,
-      source: "serv",
-      rationale: rationale || `SERV chose “${topic}” as the Otto topic for this call.`,
-    };
-  } catch (e) {
-    console.error("SERV topic failed", e);
-    return fallbackChoice();
-  }
+  const out = await chat({ graph: "plan", system: SYSTEM, user, maxTokens: 160, timeoutMs: 20_000 });
+  if (!out) return fallbackChoice();
+  const topic = parseTopic(out.content);
+  if (!topic || used.has(topic.toLowerCase())) return fallbackChoice();
+  const rationale = parseRationale(out.content);
+  return {
+    topic,
+    source: "serv",
+    rationale: rationale || `SERV chose “${topic}” as the Otto topic for this call.`,
+    via: out.via,
+  };
 }

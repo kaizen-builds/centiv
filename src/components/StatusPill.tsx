@@ -2,18 +2,21 @@ import { connection } from "next/server";
 import { publicStatus } from "@/lib/server/mode";
 
 const base =
-  "h-8 items-center gap-2 whitespace-nowrap rounded-full border border-[rgba(196, 148, 100,0.45)] bg-white/70 px-3 text-[12px] font-medium text-mute transition hover:border-cent/40 hover:text-bone";
+  "h-8 items-center gap-2 whitespace-nowrap rounded-full border border-[rgba(196,148,100,0.45)] bg-white/70 px-3 text-[12px] font-medium text-mute transition hover:border-cent/40 hover:text-bone";
 
 /** Header pill. Rendered on the server from the same flags as /api/status, so it never sits on "Checking…". */
 export default async function StatusPill({ className = "inline-flex" }: { className?: string }) {
   await connection();
   let serv: boolean | null = null;
+  let graphs = false;
   try {
-    serv = publicStatus().integrations.serv === "live";
+    const st = publicStatus();
+    serv = st.integrations.serv === "live";
+    graphs = Object.values(st.integrations.graphs).some(Boolean);
   } catch {
     serv = null;
   }
-  const text = serv === null ? "Status unavailable" : serv ? "SERV live · Kite Passport replay" : "SERV simulated · Kite Passport replay";
+  const text = serv === null ? "Status unavailable" : serv ? (graphs ? "SERV live · Graph Sharding on" : "SERV live · direct calls") : "SERV simulated · Kite Passport replay";
   const title =
     serv === null
       ? "Could not read the server status"

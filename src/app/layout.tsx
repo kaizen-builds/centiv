@@ -22,9 +22,9 @@ const serif = Newsreader({
 });
 
 const site = "https://centiv-gilt.vercel.app";
-const title = "Centiv — research that pays in cents, and can stop";
+const title = "Centiv — research that pays in cents, gets judged, and fixes itself";
 const description =
-  "Centiv is a research agent that buys data one call at a time, inside a spending cap you approve with Kite Passport. When a call would break the cap, it stops.";
+  "Centiv buys data one call at a time inside a Kite Passport cap. Reppo reviews what it bought, and Centiv answers the critique using only what it already paid for.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(site),
@@ -36,7 +36,7 @@ export const metadata: Metadata = {
     url: site,
     siteName: "Centiv",
     type: "website",
-    images: [{ url: "/og.png", width: 1200, height: 630, alt: "Centiv — research that pays in cents, and can stop" }],
+    images: [{ url: "/og.png", width: 1200, height: 630, alt: "Centiv — research that pays in cents, gets judged, and fixes itself" }],
   },
   twitter: {
     card: "summary_large_image",

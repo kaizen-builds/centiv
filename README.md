@@ -1,6 +1,15 @@
 # Centiv
 
-**Research that pays in cents, and can stop.**
+**Research that pays in cents, gets judged, and fixes itself.**
+
+## What's new in v2 (SERV Hackathon 02 Expansion Round)
+
+- **Graph Sharding runs the main flow.** Three OpenServ graphs: `plan` (topic agent + buy/skip/decline decision), `spend` (x402 quote, Kite Passport cap check, receipt — code) and `review` (critique, revise, figure check, what changed). A graph is called like a model: its `gr_` id goes in the `model` field of a SERV chat completion. If an id is unset or the call fails, Centiv falls back to a direct SERV call and the run reports which path ran. See `src/lib/server/graphs.ts`. **Check the request shape against your OpenServ console: it follows how other builds describe graph calls, and it has not been verified against the docs.**
+- **A Reppo critique loop.** Reppo reviews a paid excerpt. Code turns Reppo's own rubric scores and checks into a critique list (no model writes them). The `review` graph answers each critique using only the excerpt Centiv already paid for, marks it addressed / partly / not, and proposes a short follow-up topic when it needs data it lacks. A code check drops any figure that is not in the paid excerpt. Optionally Reppo re-reviews the revision so the score change is measured, not claimed. See `src/lib/server/review.ts` and `POST /api/review`.
+- **New site.** The landing page leads with the real Reppo scores from the 12 Nov run (55 and 82), explains the loop and the graphs, and has the live review widget.
+- **Fixes.** Invalid Tailwind colour classes (spaces inside `rgba()`) corrected so hairlines render; status pill reports Graph Sharding on/off; footer and FAQ updated.
+
+The review loop never spends money. Buying a proposed follow-up call stays an owner-only live step under a Kite Passport cap.
 
 Centiv is a pay-per-call research agent built for SERV Hackathon 02 (Kite track). You approve a Kite Passport spending session (budget, per-call cap, time window). The verified live run settled in USDC on Base. The public interactive demo is a replay of that recorded run — no money moves. SERV Reasoning decides whether each paid data call is worth what's left; Centiv pays via x402 or declines before signing when a limit would be breached; and Reppo scores what was bought after payment. In the featured recorded run, SERV Reasoning chose a short topic for each call and weighed the call before payment, and Reppo scored the two paid excerpts after payment (55 and 82). Reppo does not block or undo a payment. Every decision lands in the audit trail, labelled by its source.
 
@@ -84,6 +93,7 @@ Keep the Kite Passport balance small. Live mode only spends from the session you
 - `/app?demo=1` or `/app?demo=ab` — same autoplay (used by “Try the demo”)
 - `/app?ask=1` — workspace without autoplay, so you can ask your own question
 - `GET /api/status` — engine mode, integrations, payments (public = replay), replay evidence, live_demo gate
+- `GET|POST /api/review` — Reppo review of a paid excerpt, revise-from-held-data, re-review (consent required; no payment)
 - `GET /api/evidence` — sanitised evidence of the verified run (Replay)
 - `GET|POST /api/live` — owner-only live payment (disabled on Vercel; see above)
 - `POST /api/session` — approve a Kite Passport spending session
@@ -104,6 +114,9 @@ See [`.env.example`](.env.example). Summary:
 | --- | --- |
 | `SERV_API_KEY` | SERV Reasoning at `https://inference-api.openserv.ai` ([docs](https://docs.openserv.ai/serv-reasoning/api), [console](https://console.openserv.ai/)) |
 | `SERV_MODEL` | Optional model id (default `gpt-5.4-mini`) |
+| `CENTIV_GRAPH_PLAN` / `_SPEND` / `_REVIEW` | OpenServ Graph Sharding graph ids (`gr_…`). Unset = direct SERV calls |
+| `CENTIV_GRAPHS` | Set to `0` to switch graphs off without removing the ids |
+| `CENTIV_REVIEW_DAILY_MAX` | Reppo reviews per day from the public site (default 20; each costs credits) |
 | `REPPO_API_KEY` | Reppo Evaluation API ([agents.md](https://eval.reppo.xyz/agents.md), [concepts](https://docs.reppo.ai/concepts/evaluation-api)) |
 | `CENTIV_LIVE_TOKEN` | Owner token that arms `/api/live` locally (unset on Vercel) |
 | `CENTIV_LIVE_SESSION_ID` | Kite Passport session the owner approved for the live demo |
@@ -130,6 +143,8 @@ src/lib/server/mode.ts         simulated / hybrid / live detection
 src/lib/server/passport.ts     session + mid-task cap enforcement
 src/lib/server/live.ts         owner-gated live payments via kpass (local only)
 src/lib/verified-run.ts        typed replay evidence (src/data/verified-run.json)
+src/lib/server/graphs.ts       Graph Sharding client (graph id as model, direct fallback)
+src/lib/server/review.ts       critique loop: Reppo review, revise, figure check, what changed
 src/lib/server/serv.ts         SERV Reasoning spend/skip/decline
 src/lib/server/x402.ts         quote + pay
 src/lib/server/reppo.ts        Evaluation API quality score after payment (live, only if REPPO_API_KEY is set)
