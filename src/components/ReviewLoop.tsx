@@ -287,6 +287,15 @@ export default function ReviewLoop() {
                 <Chip>{imp.via === "graph" ? "Ran in a graph" : imp.via === "direct" ? "Direct SERV call" : "Not run"}</Chip>
                 <span className="text-[12.5px] text-dim">{imp.note}</span>
               </div>
+              {imp.trace && imp.trace.length > 0 && (
+                <ol className="space-y-1.5 rounded-[14px] border border-dashed border-[var(--line-strong)] px-4 py-3 text-[13px] text-mute" aria-label="What the graph did">
+                  {imp.trace.map((t) => (
+                    <li key={t.step}>
+                      <span className="font-medium text-bone">{t.step}.</span> {t.detail}
+                    </li>
+                  ))}
+                </ol>
+              )}
               {imp.responses.length > 0 && (
                 <ul className="space-y-2.5">
                   {imp.responses.map((r) => (
@@ -297,6 +306,7 @@ export default function ReviewLoop() {
                       </div>
                       <p className="mt-2 text-[13px] italic text-dim">{byId(r.critiqueId)?.text.slice(0, 120)}</p>
                       <p className="mt-1.5 text-[14px] leading-[1.55] text-mute">{r.response}</p>
+                      {r.evidence && <p className="mt-1.5 border-l-2 border-[var(--line-strong)] pl-3 text-[12.5px] italic text-dim">From the excerpt: “{r.evidence}”</p>}
                     </li>
                   ))}
                 </ul>
@@ -307,7 +317,10 @@ export default function ReviewLoop() {
                   <p className="mt-3 text-[16px] font-medium leading-[1.4] tracking-[-0.02em] text-bone">{imp.revised.headline}</p>
                   <ol className="mt-3 list-decimal space-y-2 pl-5 text-[14px] leading-[1.6] text-mute">
                     {imp.revised.points.map((p, i) => (
-                      <li key={i}>{p}</li>
+                      <li key={i}>
+                        {p}
+                        {imp.revised?.quotes?.[i] && <span className="mt-1 block border-l-2 border-[var(--line-strong)] pl-3 text-[12.5px] italic text-dim">“{imp.revised.quotes[i]}”</span>}
+                      </li>
                     ))}
                   </ol>
                   {imp.revised.limits.length > 0 && (

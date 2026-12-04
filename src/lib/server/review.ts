@@ -46,11 +46,15 @@ export type Response = {
   status: "addressed" | "partly" | "not";
   response: string;
   followUpTopic?: string;
+  /** A verbatim quote from the paid excerpt that backs the answer. Checked in code. */
+  evidence?: string;
 };
 
 export type Revised = {
   headline: string;
   points: string[];
+  /** Verbatim excerpt quote for each point, same order as points. Checked in code. */
+  quotes?: string[];
   confidence: Confidence;
   limits: string[];
 };
@@ -62,6 +66,8 @@ export type Improvement = {
   /** Figures in the model's draft that are not in the paid excerpt. Their points were dropped. */
   droppedPoints: number;
   note: string;
+  /** What each stage did, counted in code. */
+  trace?: { step: string; detail: string }[];
 };
 
 const PASS_BELOW = 85;
@@ -175,85 +181,168 @@ export function unsupportedFigures(text: string, source: string): string[] {
   return figuresIn(text).filter((f) => !src.includes(norm(f)));
 }
 
-/* ---------- The "review" graph: answer each critique from held data only ---------- */
+/* ---------- The "review" graph, v2: fan out per critique, verify in code, then synthesise ---------- */
 
-const SYSTEM = `You revise a short research brief after an independent review. Reply with ONLY compact JSON, no markdown:
-{"responses":[{"critiqueId":"c1","status":"addressed"|"partly"|"not","response":"one short sentence, British English","followUpTopic":"one or two plain words, only if more data is needed"}],
- "revised":{"headline":"one sentence","points":["2 to 4 short points"],"confidence":"high"|"medium"|"low","limits":["what this brief cannot say"]}}
+const SYSTEM_CRITIQUE = `You answer ONE critique of a short research brief, using ONLY the SOURCE excerpt. Reply with ONLY compact JSON, no markdown:
+{"critiqueId":"c1","status":"addressed"|"partly"|"not","response":"one short sentence, British English","evidence":"an exact quote of 4 to 25 words copied from SOURCE that backs your answer, or empty string","followUpTopic":"one or two plain words, only if more data is needed"}
 
 Rules:
-- Use ONLY the SOURCE excerpt. Do not add any fact, figure, date or name that is not in it.
-- Answer every critique by id. "addressed" only if the revised brief really fixes it from the source. If it needs data you do not have, say "not" and give a followUpTopic.
-- If the excerpt is mostly old, promotional or off-topic, say so in limits and lower the confidence.
-- Do not raise confidence just because you revised. The reviewers' confidence is context, not a target.
-- Do not treat forecasts as facts. Mark claims as the source's own claims.`;
+- Use ONLY SOURCE. Do not add any fact, figure, date or name that is not in it.
+- "evidence" must be copied character for character from SOURCE. If no sentence in SOURCE backs your answer, leave it empty and use status "not".
+- "addressed" only if SOURCE alone really fixes the critique. If it needs data you do not have, use "not" (or "partly") and give a followUpTopic.
+- Do not treat forecasts as facts. Present claims as SOURCE's own claims.`;
+
+const SYSTEM_SYNTH = `You write a revised short research brief from verified answers and the SOURCE excerpt. Reply with ONLY compact JSON, no markdown:
+{"headline":"one sentence","points":[{"text":"one short point","quote":"exact quote of 4 to 25 words copied from SOURCE"}],"confidence":"high"|"medium"|"low","limits":["what this brief cannot say"]}
+
+Rules:
+- 2 to 4 points. Every point needs a quote copied character for character from SOURCE. No quote, no point.
+- Use ONLY SOURCE. Do not add any fact, figure, date or name that is not in it.
+- Present claims as SOURCE's own claims. Do not treat forecasts or causes as facts.
+- If answers were marked "not", say what the brief cannot establish in limits, and lower the confidence.
+- Do not raise confidence just because you revised.`;
 
 const STATUS = new Set(["addressed", "partly", "not"]);
 const CONF = new Set(["high", "medium", "low"]);
 
+const squash = (t: string) => t.toLowerCase().replace(/[\s"“”'’]+/g, " ").replace(/\.\.\.|…/g, "").trim();
+
+/** True if the quote is really in the paid excerpt (case and spacing ignored). */
+export function quoteInSource(quote: string, source: string): boolean {
+  const q = squash(quote);
+  return q.split(" ").length >= 4 && squash(source).includes(q);
+}
+
+/** Ask the graph. If its reply does not parse as expected (for example an older graph prompt), ask the direct model once. */
+async function ask<T>(input: Parameters<typeof chat>[0], ok: (v: T | null) => boolean): Promise<{ value: T | null; via: Via } | null> {
+  const first = await chat(input);
+  if (!first) return null;
+  const v1 = parseJson<T>(first.content);
+  if (ok(v1) || first.via === "direct") return { value: v1, via: first.via };
+  const second = await chat({ ...input, direct: true });
+  if (!second) return { value: v1, via: first.via };
+  return { value: parseJson<T>(second.content), via: second.via };
+}
+
+function within<T>(p: Promise<T>, ms: number, fallback: T): Promise<T> {
+  return Promise.race([p, new Promise<T>((res) => setTimeout(() => res(fallback), ms))]);
+}
+
 export async function improve(input: { question: string; topic: string; source: string; critiques: Critique[] }): Promise<Improvement> {
-  const critiques = input.critiques.slice(0, 8).map((c) => ({ id: c.id, text: c.text.slice(0, 400) }));
-  const out = await chat({
-    graph: "review",
-    task: "review",
-    system: SYSTEM,
-    user: JSON.stringify({ question: input.question, topic: input.topic, SOURCE: input.source, critiques }),
-    maxTokens: 900,
-    temperature: 0.2,
-    timeoutMs: 40_000,
-  });
-  if (!out) {
+  const critiques = input.critiques.slice(0, 6).map((c) => ({ id: c.id, text: c.text.slice(0, 400) }));
+  const trace: { step: string; detail: string }[] = [];
+  let via: Via | "none" = "none";
+
+  // Stage 1: one graph run per critique, all at once.
+  const answers = await within(
+    Promise.all(
+      critiques.map(async (c) => {
+        const out = await ask<Response>({
+          graph: "review",
+          task: "critique",
+          system: SYSTEM_CRITIQUE,
+          user: JSON.stringify({ question: input.question, topic: input.topic, SOURCE: input.source, critique: c }),
+          maxTokens: 300,
+          temperature: 0.1,
+          timeoutMs: 20_000,
+        }, (v) => !!v && STATUS.has(String(v.status)));
+        if (out) via = out.via;
+        return { c, parsed: out?.value ?? null };
+      }),
+    ),
+    24_000,
+    critiques.map((c) => ({ c, parsed: null as Response | null })),
+  );
+  if (via === "none") {
     return { via: "none", responses: [], revised: null, droppedPoints: 0, note: "SERV Reasoning is not configured or did not answer, so nothing was revised." };
   }
-  const parsed = parseJson<{ responses?: Response[]; revised?: Partial<Revised> }>(out.content);
-  if (!parsed?.revised || !Array.isArray(parsed.revised.points)) {
-    return { via: out.via, responses: [], revised: null, droppedPoints: 0, note: "The reply was not usable, so nothing was revised." };
-  }
+  trace.push({ step: "Fan-out", detail: `${critiques.length} critique${critiques.length === 1 ? "" : "s"} sent to the graph as parallel runs` });
 
-  const ids = new Set(critiques.map((c) => c.id));
-  const responses: Response[] = (parsed.responses ?? [])
-    .filter((r) => r && ids.has(r.critiqueId) && STATUS.has(r.status))
-    .map((r) => ({
-      critiqueId: r.critiqueId,
-      status: r.status,
-      response: String(r.response ?? "").slice(0, 300),
-      followUpTopic: r.followUpTopic && /^[a-z0-9 -]{2,31}$/i.test(r.followUpTopic.trim()) ? r.followUpTopic.trim().toLowerCase() : undefined,
-    }));
-  // Any critique the model skipped counts as not addressed.
-  for (const c of critiques) {
-    if (!responses.some((r) => r.critiqueId === c.id)) {
-      responses.push({ critiqueId: c.id, status: "not", response: "Not answered in the revision." });
-    }
+  // Stage 2: code checks every quote against the paid excerpt.
+  let verified = 0;
+  const responses: Response[] = answers.map(({ c, parsed }) => {
+    if (!parsed || !STATUS.has(parsed.status)) return { critiqueId: c.id, status: "not" as const, response: "Not answered in the revision." };
+    const quoteOk = !!parsed.evidence && quoteInSource(String(parsed.evidence), input.source);
+    if (quoteOk) verified++;
+    const claimed = parsed.status !== "not";
+    return {
+      critiqueId: c.id,
+      status: claimed && !quoteOk ? ("not" as const) : parsed.status,
+      response: String(parsed.response ?? "").slice(0, 300) + (claimed && !quoteOk ? " (No matching quote in the excerpt, so not counted.)" : ""),
+      evidence: quoteOk ? String(parsed.evidence).slice(0, 220) : undefined,
+      followUpTopic: parsed.followUpTopic && /^[a-z0-9 -]{2,31}$/i.test(parsed.followUpTopic.trim()) ? parsed.followUpTopic.trim().toLowerCase() : undefined,
+    };
+  });
+  trace.push({ step: "Quote check (code)", detail: `${verified} of ${responses.length} answers backed by a real quote from the paid excerpt` });
+
+  // Stage 3: synthesise the revised brief from the verified answers only.
+  type Synth = { headline?: string; points?: { text?: string; quote?: string }[]; confidence?: string; limits?: string[] };
+  const synth = await ask<Synth>({
+    graph: "review",
+    task: "synthesize",
+    system: SYSTEM_SYNTH,
+    user: JSON.stringify({
+      question: input.question,
+      topic: input.topic,
+      SOURCE: input.source,
+      answers: responses.map((r) => ({ critiqueId: r.critiqueId, status: r.status, response: r.response, evidence: r.evidence ?? "" })),
+    }),
+    maxTokens: 700,
+    temperature: 0.2,
+    timeoutMs: 22_000,
+  }, (v) => !!v && Array.isArray(v.points) && typeof v.points[0] === "object");
+  const parsed = synth?.value ?? null;
+  if (!parsed || !Array.isArray(parsed.points)) {
+    return { via, responses, revised: null, droppedPoints: 0, note: "The synthesis step did not return a usable brief, so nothing was revised.", trace };
   }
 
   const kept: string[] = [];
+  const quotes: string[] = [];
   let dropped = 0;
-  for (const p of parsed.revised.points.slice(0, 4).map(String)) {
-    if (unsupportedFigures(p, input.source).length) dropped++;
-    else kept.push(p.slice(0, 600));
+  for (const p of parsed.points.slice(0, 4)) {
+    const text = String(p?.text ?? "").slice(0, 600);
+    const quote = String(p?.quote ?? "");
+    if (!text || !quoteInSource(quote, input.source) || unsupportedFigures(text, input.source).length) dropped++;
+    else {
+      kept.push(text);
+      quotes.push(quote.slice(0, 220));
+    }
   }
-  const headline = String(parsed.revised.headline ?? "").slice(0, 240);
+  trace.push({ step: "Synthesis", detail: `${kept.length} point${kept.length === 1 ? "" : "s"} kept, each with a quote${dropped ? `; ${dropped} dropped by the code check` : ""}` });
+
+  const headline = String(parsed.headline ?? "").slice(0, 240);
   const headlineOk = unsupportedFigures(headline, input.source).length === 0;
-  const confidence: Confidence = CONF.has(String(parsed.revised.confidence)) ? (parsed.revised.confidence as Confidence) : "low";
+  let confidence: Confidence = CONF.has(String(parsed.confidence)) ? (parsed.confidence as Confidence) : "low";
+  // Code, not the model, caps confidence when answers could not be backed.
+  const unbacked = responses.filter((r) => r.status === "not").length;
+  if (unbacked > responses.length / 2 && confidence === "high") confidence = "medium";
 
   return {
-    via: out.via,
+    via,
     responses,
     revised: {
       headline: headlineOk ? headline : "Revised brief (headline removed: it held a figure the source does not).",
       points: kept,
+      quotes,
       confidence,
-      limits: (parsed.revised.limits ?? []).slice(0, 4).map((l) => String(l).slice(0, 240)),
+      limits: (parsed.limits ?? []).slice(0, 4).map((l) => String(l).slice(0, 240)),
     },
     droppedPoints: dropped,
     note: dropped
-      ? `${dropped} point${dropped === 1 ? "" : "s"} dropped by a code check: they held a figure that is not in the paid excerpt.`
-      : "Code check passed: every figure in the revision appears in the paid excerpt.",
+      ? `${dropped} point${dropped === 1 ? "" : "s"} dropped by a code check: no matching quote, or a figure that is not in the paid excerpt.`
+      : "Code check passed: every point has a quote from the paid excerpt and no new figures.",
+    trace,
   };
 }
 
 export function revisedAsText(r: Revised): string {
-  return [r.headline, ...r.points.map((p, i) => `${i + 1}. ${p}`), r.limits.length ? `Limits: ${r.limits.join(" ")}` : ""].filter(Boolean).join("\n");
+  return [
+    r.headline,
+    ...r.points.map((p, i) => `${i + 1}. ${p}${r.quotes?.[i] ? ` (source quote: "${r.quotes[i]}")` : ""}`),
+    r.limits.length ? `Limits: ${r.limits.join(" ")}` : "",
+  ]
+    .filter(Boolean)
+    .join("\n");
 }
 
 /** "What changed", counted in code from the recorded steps. Nothing is written by a model. */
@@ -262,6 +351,8 @@ export function whatChanged(before: Review, imp: Improvement, after?: Review) {
   const answered = imp.responses.filter((r) => r.status === "addressed").length;
   const partly = imp.responses.filter((r) => r.status === "partly").length;
   rows.push({ label: "Critiques answered", before: `0 of ${imp.responses.length}`, after: `${answered} addressed, ${partly} partly` });
+  const backed = imp.responses.filter((r) => r.evidence).length;
+  rows.push({ label: "Answers backed by a quote", before: "—", after: `${backed} of ${imp.responses.length}` });
   rows.push({ label: "Needs more data", before: "—", after: `${imp.responses.filter((r) => r.followUpTopic).length} follow-up topics` });
   if (before.confidence && imp.revised) rows.push({ label: "Confidence", before: before.confidence, after: imp.revised.confidence });
   if (typeof before.score === "number") {

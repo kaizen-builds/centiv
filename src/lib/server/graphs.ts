@@ -6,7 +6,8 @@
  *
  *   plan    — pick the Otto topic (agent) and buy / skip / decline (decision),
  *             routed by the `task` field ("topic" or "decide")
- *   review  — answer each Reppo critique and write the revised brief (agent)
+ *   review  — fans out one agent run per Reppo critique ("critique"), then writes the
+ *             revised brief from the verified answers ("synthesize")
  *
  * Verified against the OpenServ Graphs guide (console.openserv.ai/graphs/docs):
  *   - a graph is called like a model: POST {SERV_BASE_URL}/responses with the graph's
@@ -46,12 +47,14 @@ export function graphStatus(): Record<GraphName, boolean> {
 export type ChatInput = {
   graph: GraphName;
   /** Routes the plan graph: "topic" | "decide". The review graph uses "review". */
-  task: "topic" | "decide" | "review";
+  task: "topic" | "decide" | "review" | "critique" | "synthesize";
   system: string;
   user: string;
   maxTokens?: number;
   temperature?: number;
   timeoutMs?: number;
+  /** Skip the graph and call the direct model. */
+  direct?: boolean;
 };
 
 export type ChatOutput = { content: string; via: Via } | null;
@@ -122,7 +125,7 @@ function callDirect(input: ChatInput, key: string): Promise<string | null> {
 export async function chat(input: ChatInput): Promise<ChatOutput> {
   const key = process.env.SERV_API_KEY?.trim();
   if (!key) return null;
-  const gid = graphId(input.graph);
+  const gid = input.direct ? null : graphId(input.graph);
   try {
     if (gid) {
       const out = await callGraph(gid, input, key);
