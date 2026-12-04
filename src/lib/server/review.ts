@@ -117,14 +117,8 @@ export function critiquesFrom(r: {
       out.push({ id: id(), kind: "rubric", dimension: dim, score, text: `${DIM_LABEL[dim] ?? dim} scored ${score}/100.` });
     }
   }
-  if (typeof r.spread === "number" && r.spread >= 15) {
-    out.push({ id: id(), kind: "consensus", text: `Reviewers disagreed by ${r.spread} points, so the score is uncertain.` });
-  }
-  for (const c of r.checks ?? []) {
-    if (!c.ok && c.check && c.check !== "not near a threshold") {
-      out.push({ id: id(), kind: "check", text: `${c.check}: ${c.detail}` });
-    }
-  }
+  // Reppo's own diagnostics (reviewer spread, weighting checks) describe how sure Reppo is.
+  // The brief cannot fix them, so they are shown as context and are not sent as critiques.
   if (r.reason) out.push({ id: id(), kind: "verdict", text: r.reason.slice(0, 400) });
   return out.slice(0, 8);
 }
