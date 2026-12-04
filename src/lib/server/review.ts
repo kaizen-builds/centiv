@@ -205,7 +205,8 @@ Rules:
 const STATUS = new Set(["addressed", "partly", "not"]);
 const CONF = new Set(["high", "medium", "low"]);
 
-const squash = (t: string) => t.toLowerCase().replace(/[\s"“”'’]+/g, " ").replace(/\.\.\.|…/g, "").trim();
+/** Compare words only: case, spacing, quotes, dashes and ellipses are ignored. */
+const squash = (t: string) => t.toLowerCase().replace(/[^a-z0-9$%.,]+/g, " ").replace(/\.{2,}/g, " ").replace(/\s+/g, " ").trim();
 
 /** True if the quote is really in the paid excerpt (case and spacing ignored). */
 export function quoteInSource(quote: string, source: string): boolean {
