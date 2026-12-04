@@ -39,7 +39,7 @@ Payments are not a graph. Kite Passport's `kpass` runs as local code. Critique e
 4. A code check drops any figure that is not in the paid excerpt.
 5. Reppo scores the revision, so the change is measured.
 
-One live run on the BTC excerpt: Reppo scored the revision 86 / 100 (accept, medium confidence). [FILL IN: the "before" score from the same run.] The revised brief was more cautious (confidence low), which can raise a score. It is feedback, not proof that any fact is right.
+One live run on the BTC excerpt: Reppo scored the revision 86 / 100 (accept, medium confidence). The original brief scored 75 first. The revised brief was more cautious (confidence low), which can raise a score. It is feedback, not proof that any fact is right.
 
 ## Honest limits
 
@@ -50,4 +50,4 @@ One live run on the BTC excerpt: Reppo scored the revision 86 / 100 (accept, med
 
 ## Disclosure
 
-[FILL IN: any Kite / OpenServ / Reppo affiliation, or "none"]
+I hold a Kite affiliate badge, which is open to anyone who joins. I have no other affiliation with Kite, OpenServ or Reppo.
