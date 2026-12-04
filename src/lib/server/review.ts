@@ -190,6 +190,7 @@ export async function improve(input: { question: string; topic: string; source: 
   const critiques = input.critiques.slice(0, 8).map((c) => ({ id: c.id, text: c.text.slice(0, 400) }));
   const out = await chat({
     graph: "review",
+    task: "review",
     system: SYSTEM,
     user: JSON.stringify({ question: input.question, topic: input.topic, SOURCE: input.source, critiques }),
     maxTokens: 900,

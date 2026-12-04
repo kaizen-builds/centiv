@@ -99,6 +99,7 @@ export async function decideSpend(opts: {
   const fallback = heuristic(opts.candidate, opts.remaining, opts.perTx, caps);
   const out = await chat({
     graph: "plan",
+    task: "decide",
     system: caps === "informational" ? SYSTEM_INFORMATIONAL : SYSTEM_ENFORCE,
     user,
     maxTokens: 220,

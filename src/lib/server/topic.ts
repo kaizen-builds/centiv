@@ -80,7 +80,7 @@ export async function chooseOttoTopic(question: string, usedTopics: string[] = [
       : "Pick the most useful two-word topic for this question.",
   });
 
-  const out = await chat({ graph: "plan", system: SYSTEM, user, maxTokens: 160, timeoutMs: 20_000 });
+  const out = await chat({ graph: "plan", task: "topic", system: SYSTEM, user, maxTokens: 160, timeoutMs: 20_000 });
   if (!out) return fallbackChoice();
   const topic = parseTopic(out.content);
   if (!topic || used.has(topic.toLowerCase())) return fallbackChoice();

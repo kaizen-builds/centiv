@@ -1,22 +1,23 @@
 /**
  * OpenServ Graph Sharding client (Centiv v2).
  *
- * Two of Centiv's steps run as graphs. Decisions make the fixed-choice calls and
- * agents only write text:
+ * Two of Centiv's steps run as graphs. A graph is one system prompt that OpenServ
+ * splits into agent, decision and script steps (see docs/graphs/*.md for the prompts):
  *
- *   plan    — pick the Otto topic (agent) and buy / skip / decline (decision)
+ *   plan    — pick the Otto topic (agent) and buy / skip / decline (decision),
+ *             routed by the `task` field ("topic" or "decide")
  *   review  — answer each Reppo critique and write the revised brief (agent)
+ *
+ * Verified against the OpenServ Graphs guide (console.openserv.ai/graphs/docs):
+ *   - a graph is called like a model: POST {SERV_BASE_URL}/responses with the graph's
+ *     `gr_…` id as `model`
+ *   - the run input goes in `instructions` (a JSON string); user messages are ignored
+ *   - no streaming
+ * If a graph id is not set, or the graph call fails, the same step is retried once as a
+ * direct SERV chat completion (system + user messages), and the result says which path ran.
  *
  * The payment step (x402 quote, Kite Passport cap check, kpass) is NOT a graph.
  * It runs as local code on the owner's machine, because kpass cannot run in a hosted graph.
- *
- * A graph is called like a model: its `gr_…` id goes in the `model` field of an
- * OpenAI-compatible chat completion on SERV Reasoning. If a graph id is not set,
- * or the graph call fails, the same request is retried once against the direct
- * SERV model, and the result says which path ran ("graph" or "direct").
- *
- * UNVERIFIED: the request shape above follows how other builds describe graph
- * calls. Confirm it against your OpenServ console before you rely on it.
  */
 
 const BASE = process.env.SERV_BASE_URL?.trim() || "https://inference-api.openserv.ai/v1";
@@ -44,6 +45,8 @@ export function graphStatus(): Record<GraphName, boolean> {
 
 export type ChatInput = {
   graph: GraphName;
+  /** Routes the plan graph: "topic" | "decide". The review graph uses "review". */
+  task: "topic" | "decide" | "review";
   system: string;
   user: string;
   maxTokens?: number;
@@ -53,42 +56,79 @@ export type ChatInput = {
 
 export type ChatOutput = { content: string; via: Via } | null;
 
-async function call(model: string, input: ChatInput, key: string): Promise<string | null> {
-  const res = await fetch(`${BASE}/chat/completions`, {
+function textOf(data: unknown): string | null {
+  const d = data as {
+    output_text?: unknown;
+    output?: { content?: { type?: string; text?: string }[] }[];
+    choices?: { message?: { content?: string } }[];
+  };
+  if (typeof d.output_text === "string" && d.output_text.trim()) return d.output_text.trim();
+  const fromOutput = (d.output ?? [])
+    .flatMap((o) => o.content ?? [])
+    .filter((c) => c.type === "output_text" && typeof c.text === "string")
+    .map((c) => c.text as string)
+    .join("")
+    .trim();
+  if (fromOutput) return fromOutput;
+  const chat = d.choices?.[0]?.message?.content?.trim();
+  return chat || null;
+}
+
+async function post(path: string, body: object, key: string, timeoutMs: number): Promise<string | null> {
+  const res = await fetch(`${BASE}${path}`, {
     method: "POST",
     headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-    body: JSON.stringify({
-      model,
+    body: JSON.stringify(body),
+    signal: AbortSignal.timeout(timeoutMs),
+  });
+  if (!res.ok) {
+    const err = await res.text().catch(() => "");
+    console.error("SERV call failed", path, res.status, err.slice(0, 200));
+    return null;
+  }
+  return textOf(await res.json());
+}
+
+/** A graph run: the JSON input goes in `instructions`. */
+function callGraph(gid: string, input: ChatInput, key: string): Promise<string | null> {
+  let payload: object;
+  try {
+    payload = { task: input.task, ...(JSON.parse(input.user) as object) };
+  } catch {
+    payload = { task: input.task, input: input.user };
+  }
+  return post("/responses", { model: gid, instructions: JSON.stringify(payload) }, key, input.timeoutMs ?? 45_000);
+}
+
+/** A direct SERV chat completion with the same instructions as the graph prompt. */
+function callDirect(input: ChatInput, key: string): Promise<string | null> {
+  return post(
+    "/chat/completions",
+    {
+      model: DIRECT_MODEL,
       temperature: input.temperature ?? 0.2,
       max_completion_tokens: input.maxTokens ?? 400,
       messages: [
         { role: "system", content: input.system },
         { role: "user", content: input.user },
       ],
-    }),
-    signal: AbortSignal.timeout(input.timeoutMs ?? 25_000),
-  });
-  if (!res.ok) {
-    const err = await res.text().catch(() => "");
-    console.error("SERV call failed", model.startsWith("gr_") ? "graph" : "direct", res.status, err.slice(0, 200));
-    return null;
-  }
-  const data = (await res.json()) as { choices?: { message?: { content?: string } }[] };
-  const content = data.choices?.[0]?.message?.content?.trim();
-  return content || null;
+    },
+    key,
+    input.timeoutMs ?? 25_000,
+  );
 }
 
-/** One chat call: the graph if configured, else (or on failure) the direct model. Null if both fail. */
+/** One call: the graph if configured, else (or on failure) the direct model. Null if both fail. */
 export async function chat(input: ChatInput): Promise<ChatOutput> {
   const key = process.env.SERV_API_KEY?.trim();
   if (!key) return null;
   const gid = graphId(input.graph);
   try {
     if (gid) {
-      const out = await call(gid, input, key);
+      const out = await callGraph(gid, input, key);
       if (out) return { content: out, via: "graph" };
     }
-    const out = await call(DIRECT_MODEL, input, key);
+    const out = await callDirect(input, key);
     return out ? { content: out, via: "direct" } : null;
   } catch (e) {
     console.error("SERV chat failed", e);
