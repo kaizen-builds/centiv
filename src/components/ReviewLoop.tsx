@@ -123,10 +123,15 @@ export default function ReviewLoop() {
     let used = 0;
     try {
       setStep("review");
-      const first = (await post("review", {})).review as Review;
-      used++;
-      const r = (await settle(first, {})).review;
-      if (r.status !== "completed") throw new Error(r.note);
+      let r: Review = { status: "error", critiques: [], note: "" };
+      // Reppo sometimes fails a score with no reason. Try once more before giving up.
+      for (let attempt = 0; attempt < 2; attempt++) {
+        const first = (await post("review", {})).review as Review;
+        used++;
+        r = (await settle(first, {})).review;
+        if (r.status === "completed" || r.status === "pending") break;
+      }
+      if (r.status !== "completed") throw new Error(r.note || "Reppo could not score this brief.");
       setReview(r);
 
       setStep("improve");
@@ -138,9 +143,14 @@ export default function ReviewLoop() {
       if (!improvement.revised) throw new Error(improvement.note || "The graph returned no revision.");
 
       setStep("rereview");
-      const a = await post("rereview", { review: r, improvement });
+      let a = await post("rereview", { review: r, improvement });
       used++;
-      const settled = await settle(a.after as Review, { review: r, improvement });
+      let settled = await settle(a.after as Review, { review: r, improvement });
+      if (settled.review.status === "failed") {
+        a = await post("rereview", { review: r, improvement });
+        used++;
+        settled = await settle(a.after as Review, { review: r, improvement });
+      }
       const afterReview = settled.review;
       if (afterReview.status !== "completed") throw new Error(afterReview.note);
       setAfter(afterReview);
