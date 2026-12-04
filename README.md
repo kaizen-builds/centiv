@@ -14,7 +14,7 @@ Question: "Why's BTC crashing?" Session capped at **$0.001 per call, $0.002 in t
 
 | Call | Topic | Outcome | Receipt |
 | --- | --- | --- | --- |
-| 1 | bitcoin price | Paid 0.001 USDC | [0x1542…bf0d](https://basescan.org/tx/0x154b8285780f6459950d1ccfa7361d885da23507aa693ff175d47cd64628bf0d), block 66,084,501 |
+| 1 | bitcoin price | Paid 0.001 USDC | [0x154b…bf0d](https://basescan.org/tx/0x154b8285780f6459950d1ccfa7361d885da23507aa693ff175d47cd64628bf0d), block 66,084,501 |
 | 2 | btc liquidations | Paid 0.001 USDC | [0x2312…3ee1](https://basescan.org/tx/0x231266a972b6ed97154bf22be21a3cc0de534464b46f4c43135f88f9b8b93ee1), block 66,084,604 |
 | 3 | etf outflows | **Refused by Kite Passport** | `session_total_exceeded`, no transaction, no money moved |
 
